@@ -34,7 +34,7 @@ flowchart LR
 - **Hybrid Controlled AI Agent:** Genie calls the actual `/mcp` endpoint (never bypasses MCP), enforces a deterministic confirmation state machine + runtime policy gate, supports multi-turn edits, and streams progress over SSE.
 - **Safety-First Guardrails:** Deterministic dietary (`veg`, `jain`, `eggetarian`, `nonveg`), canonical allergen exclusions (7 categories + alias normalization), strict request-level budgets, ETA limits, closed-restaurant blocking, and single-use `tgc_` confirmations (`> ₹2,000` requires a second distinct approval).
 - **Prompt-Injection Defense:** Preserves all 8 malicious restaurant descriptions verbatim in PostgreSQL while stripping raw `description` text from MCP allowlisted responses and enforcing backend trust boundaries.
-- **Consumer AI Web App:** Streaming chat, expandable live MCP tool trace, structured food recommendation cards, synchronized cart, server-bound order preview & two-step confirmation, order history & restart-safe live tracking timeline, profile settings, and Developer/MCP status page.
+- **Consumer AI Web App:** Genuine incremental SSE streaming, expandable live MCP tool trace, structured recommendation cards, browser-native voice input/output, time-of-day + free Open-Meteo weather chips, preference memory ("Order my usual"), secure guest group ordering (`?groupInvite=tgg_...`), synchronized cart, server-bound order preview & two-step confirmation, inline & timeline live SSE order tracking, profile settings, and Developer/MCP status page.
 - **Zero-Cost Deployment Ready:** Single-service `Dockerfile`, Render Free blueprint (`render.yaml`), Neon Free SSL PostgreSQL support, and GitHub Actions CI (`.github/workflows/ci.yml`).
 
 ---
@@ -44,7 +44,7 @@ flowchart LR
 - **Monorepo:** npm workspaces (`packages/shared`, `apps/backend`, `apps/frontend`, `eval/`)
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui-compatible components, Lucide icons
 - **Backend:** Node.js 22, Express 4, TypeScript, Drizzle ORM, Zod, Argon2id (`@node-rs/argon2`), Helmet, CORS
-- **Database:** PostgreSQL 16 (15 tables, integer paise pricing, versioned carts, immutable order snapshots)
+- **Database:** PostgreSQL 16 (18 tables incl. group ordering, integer paise pricing, versioned carts, immutable order snapshots)
 - **MCP:** `@modelcontextprotocol/sdk@^1.32.3` (stateless Streamable HTTP)
 - **LLM:** Google Gemini (`gemini-3.5-flash-lite`, provider-independent `ILlmProvider` interface)
 - **Testing:** Vitest, Supertest, Playwright

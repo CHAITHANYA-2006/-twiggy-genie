@@ -116,6 +116,104 @@ export interface SystemInfoResponse {
   mcpError: string | null;
 }
 
+export interface ContextualRecsData {
+  contextual: {
+    mealSlot: string;
+    mealLabel: string;
+    localHour: number;
+    weatherAvailable: boolean;
+    weather: {
+      temperatureC: number;
+      precipitationMm: number;
+      condition: string;
+      isRainy: boolean;
+      isHot: boolean;
+      isCool: boolean;
+      source: 'open-meteo';
+      fetchedAt: string;
+    } | null;
+    weatherNote: string;
+    suggestedCuisines: string[];
+    contextualHint: string;
+    items: Array<{
+      dishId: string;
+      dishName: string;
+      restaurantId: string;
+      restaurantName: string;
+      priceRupees: number;
+      vegType: 'veg' | 'egg' | 'nonveg';
+      jainFriendly: boolean;
+      allergens: string[];
+      spiceLevel: number;
+      rating: number;
+      etaMinutes: number;
+    }>;
+  };
+  preferences: {
+    totalPastOrders: number;
+    averageOrderRupees: number | null;
+    topCuisines: Array<{ cuisine: string; count: number }>;
+    lastOrder: {
+      orderId: string;
+      orderNumber: string;
+      restaurantId: string;
+      restaurantName: string;
+      totalRupees: number;
+      placedAt: string;
+      items: Array<{ dishId: string; dishName: string; quantity: number }>;
+    } | null;
+    revalidatedRecommendations: Array<{
+      dishId: string;
+      dishName: string;
+      restaurantId: string;
+      restaurantName: string;
+      priceRupees: number;
+      vegType: 'veg' | 'egg' | 'nonveg';
+      jainFriendly: boolean;
+      allergens: string[];
+      spiceLevel: number;
+      rating: number;
+      etaMinutes: number;
+    }>;
+  };
+}
+
+export interface GroupOrderViewData {
+  id: string;
+  title: string;
+  status: 'open' | 'locked' | 'checked_out' | 'cancelled' | 'expired';
+  version: number;
+  restaurantId: string | null;
+  restaurantName: string | null;
+  expiresAt: string;
+  isOwner: boolean;
+  myParticipantId: string | null;
+  participants: Array<{
+    id: string;
+    displayName: string;
+    diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+    allergens: string[];
+    isOwner: boolean;
+  }>;
+  items: Array<{
+    id: string;
+    participantId: string;
+    participantName: string;
+    dishId: string;
+    dishName: string;
+    vegType: string;
+    allergens: string[];
+    quantity: number;
+    unitPriceRupees: number;
+    lineTotalRupees: number;
+  }>;
+  totalRupees: number;
+  itemCount: number;
+  combinedAllergens: string[];
+  strictestDiet: 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+  updatedAt: string;
+}
+
 export const api = {
   signup(input: SignupRequest) {
     return requestJson<AuthResponse>('/api/auth/signup', {
@@ -244,5 +342,74 @@ export const api = {
     }
 
     return res;
+  },
+  getRecommendations(localHour?: number, includeWeather = true) {
+    const qs = new URLSearchParams();
+    if (localHour !== undefined) qs.set('localHour', String(localHour));
+    if (!includeWeather) qs.set('weather', 'false');
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<ContextualRecsData>(`/api/recommendations${suffix}`);
+  },
+  async openOrderStream(orderId: string, signal?: AbortSignal): Promise<Response> {
+    const token = getStoredToken();
+    const headers: Record<string, string> = { Accept: 'text/event-stream' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(apiUrl(`/api/orders/${orderId}/stream`), {
+      method: 'GET',
+      headers,
+      signal,
+    });
+    if (!res.ok) {
+      throw new ApiClientError(res.status, 'STREAM_ERROR', `Order stream failed (${res.status})`);
+    }
+    return res;
+  },
+  listGroups() {
+    return requestJson<{ groups: GroupOrderViewData[] }>('/api/groups');
+  },
+  createGroup(input: { title: string; ttlMinutes?: number }) {
+    return requestJson<{ group: GroupOrderViewData; inviteToken: string }>(
+      '/api/groups',
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+  },
+  joinGroup(
+    inviteToken: string,
+    input: { displayName: string; diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg'; allergens: string[] },
+  ) {
+    return requestJson<{ group: GroupOrderViewData; participantToken: string }>(
+      `/api/groups/join/${encodeURIComponent(inviteToken)}`,
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+  },
+  getGroup(groupId: string, participantToken?: string) {
+    const headers: Record<string, string> = {};
+    if (participantToken) headers['X-Group-Participant-Token'] = participantToken;
+    return requestJson<GroupOrderViewData>(`/api/groups/${groupId}`, { headers });
+  },
+  setGroupItem(
+    groupId: string,
+    dishId: string,
+    quantity: number,
+    participantToken?: string,
+  ) {
+    const headers: Record<string, string> = {};
+    if (participantToken) headers['X-Group-Participant-Token'] = participantToken;
+    return requestJson<GroupOrderViewData>(`/api/groups/${groupId}/items`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ dishId, quantity }),
+    });
+  },
+  checkoutGroupToCart(groupId: string, expectedVersion?: number) {
+    return requestJson<{ group: GroupOrderViewData; cart: CartView }>(
+      `/api/groups/${groupId}/checkout-to-cart`,
+      { method: 'POST', body: JSON.stringify({ expectedVersion }) },
+    );
+  },
+  cancelGroup(groupId: string) {
+    return requestJson<GroupOrderViewData>(`/api/groups/${groupId}/cancel`, {
+      method: 'POST',
+    });
   },
 };

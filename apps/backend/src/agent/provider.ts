@@ -23,6 +23,8 @@ export interface LlmGenerateRequest {
   temperature: number;
   maxOutputTokens: number;
   timeoutMs: number;
+  /** Optional live incremental text callback; enables true Gemini SSE streaming. */
+  onTextDelta?: (delta: string) => void;
 }
 
 export interface LlmUsage {
@@ -173,13 +175,18 @@ export class GeminiLlmProvider implements ILlmProvider {
       };
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.modelName)}:generateContent`;
+    const useStreaming = typeof request.onTextDelta === 'function';
+    const endpointAction = useStreaming
+      ? 'streamGenerateContent?alt=sse'
+      : 'generateContent';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.modelName)}:${endpointAction}`;
     const maxAttempts = 2;
     let lastError: AgentError | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), request.timeoutMs);
+      let emittedAnyText = false;
 
       try {
         const response = await fetch(url, {
@@ -187,6 +194,7 @@ export class GeminiLlmProvider implements ILlmProvider {
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': this.apiKey,
+            ...(useStreaming ? { Accept: 'text/event-stream' } : {}),
           },
           body: JSON.stringify(body),
           signal: controller.signal,
@@ -214,15 +222,14 @@ export class GeminiLlmProvider implements ILlmProvider {
           throw lastError;
         }
 
-        const payload = (await response.json()) as {
+        type GeminiPart = {
+          text?: string;
+          thoughtSignature?: string;
+          functionCall?: { name?: string; args?: Record<string, unknown> };
+        };
+        type GeminiChunk = {
           candidates?: Array<{
-            content?: {
-              parts?: Array<{
-                text?: string;
-                thoughtSignature?: string;
-                functionCall?: { name?: string; args?: Record<string, unknown> };
-              }>;
-            };
+            content?: { parts?: GeminiPart[] };
           }>;
           usageMetadata?: {
             promptTokenCount?: number;
@@ -231,44 +238,91 @@ export class GeminiLlmProvider implements ILlmProvider {
           };
         };
 
-        const parts = payload.candidates?.[0]?.content?.parts ?? [];
         const textParts: string[] = [];
         const toolCalls: LlmToolCallProposal[] = [];
+        let inputTokens: number | null = null;
+        let candidateTokens: number | null = null;
+        let thoughtsTokens = 0;
 
-        parts.forEach((part, idx) => {
-          if (typeof part.text === 'string' && part.text.length > 0) {
-            textParts.push(part.text);
+        const processChunk = (payload: GeminiChunk): void => {
+          const parts = payload.candidates?.[0]?.content?.parts ?? [];
+          for (let idx = 0; idx < parts.length; idx++) {
+            const part = parts[idx]!;
+            if (typeof part.text === 'string' && part.text.length > 0) {
+              textParts.push(part.text);
+              if (useStreaming && request.onTextDelta) {
+                emittedAnyText = true;
+                request.onTextDelta(part.text);
+              }
+            }
+            if (part.functionCall && typeof part.functionCall.name === 'string') {
+              toolCalls.push({
+                id: `call_${Date.now()}_${toolCalls.length}_${idx}`,
+                name: part.functionCall.name,
+                arguments: part.functionCall.args ?? {},
+                ...(typeof part.thoughtSignature === 'string'
+                  ? { thoughtSignature: part.thoughtSignature }
+                  : {}),
+              });
+            }
           }
-          if (part.functionCall && typeof part.functionCall.name === 'string') {
-            toolCalls.push({
-              id: `call_${Date.now()}_${idx}`,
-              name: part.functionCall.name,
-              arguments: part.functionCall.args ?? {},
-              ...(typeof part.thoughtSignature === 'string'
-                ? { thoughtSignature: part.thoughtSignature }
-                : {}),
-            });
+          if (typeof payload.usageMetadata?.promptTokenCount === 'number') {
+            inputTokens = payload.usageMetadata.promptTokenCount;
           }
-        });
+          if (typeof payload.usageMetadata?.candidatesTokenCount === 'number') {
+            candidateTokens = payload.usageMetadata.candidatesTokenCount;
+          }
+          if (typeof payload.usageMetadata?.thoughtsTokenCount === 'number') {
+            thoughtsTokens = payload.usageMetadata.thoughtsTokenCount;
+          }
+        };
 
-        const inputTokens =
-          typeof payload.usageMetadata?.promptTokenCount === 'number'
-            ? payload.usageMetadata.promptTokenCount
-            : null;
-        const candidateTokens =
-          typeof payload.usageMetadata?.candidatesTokenCount === 'number'
-            ? payload.usageMetadata.candidatesTokenCount
-            : null;
-        const thoughtsTokens =
-          typeof payload.usageMetadata?.thoughtsTokenCount === 'number'
-            ? payload.usageMetadata.thoughtsTokenCount
-            : 0;
+        if (useStreaming && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+            let boundary = buffer.indexOf('\n\n');
+            while (boundary !== -1) {
+              const rawEvent = buffer.slice(0, boundary);
+              buffer = buffer.slice(boundary + 2);
+              for (const line of rawEvent.split('\n')) {
+                if (!line.startsWith('data:')) continue;
+                const dataStr = line.slice(5).trim();
+                if (!dataStr || dataStr === '[DONE]') continue;
+                try {
+                  processChunk(JSON.parse(dataStr) as GeminiChunk);
+                } catch {
+                  // Ignore malformed SSE keepalive frames.
+                }
+              }
+              boundary = buffer.indexOf('\n\n');
+            }
+          }
+          // Flush any trailing single line without terminating blank line.
+          for (const line of (buffer + decoder.decode()).split('\n')) {
+            if (!line.startsWith('data:')) continue;
+            const dataStr = line.slice(5).trim();
+            if (!dataStr || dataStr === '[DONE]') continue;
+            try {
+              processChunk(JSON.parse(dataStr) as GeminiChunk);
+            } catch {
+              // Ignore trailing partial frame.
+            }
+          }
+        } else {
+          processChunk((await response.json()) as GeminiChunk);
+        }
+
         const outputTokens =
           candidateTokens !== null ? candidateTokens + thoughtsTokens : null;
         const cost = estimateCostFromUsage(this.modelName, inputTokens, outputTokens);
 
         return {
-          text: textParts.join('\n').trim(),
+          text: (useStreaming ? textParts.join('') : textParts.join('\n')).trim(),
           toolCalls,
           usage: {
             inputTokens,
@@ -279,20 +333,23 @@ export class GeminiLlmProvider implements ILlmProvider {
           model: this.modelName,
         };
       } catch (err) {
-        if (err instanceof AgentError) throw err;
+        if (err instanceof AgentError) {
+          if (emittedAnyText) throw err;
+          throw err;
+        }
         if (err instanceof Error && err.name === 'AbortError') {
           throw new AgentError(
             'PROVIDER_TIMEOUT',
             `Gemini request timed out after ${request.timeoutMs}ms`,
             504,
-            true,
+            !emittedAnyText,
           );
         }
         throw new AgentError(
           'PROVIDER_ERROR',
           `Gemini provider failure: ${err instanceof Error ? err.message : String(err)}`,
           502,
-          true,
+          !emittedAnyText,
         );
       } finally {
         clearTimeout(timer);

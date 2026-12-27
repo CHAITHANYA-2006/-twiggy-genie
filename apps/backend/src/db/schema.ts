@@ -48,6 +48,14 @@ export const toolCallSourceEnum = pgEnum('tool_call_source', [
   'agent',
   'rest',
 ]);
+export const groupOrderStatusEnum = pgEnum('group_order_status', [
+  'open',
+  'locked',
+  'checked_out',
+  'cancelled',
+  'expired',
+]);
+
 export const toolCallStatusEnum = pgEnum('tool_call_status', [
   'success',
   'error',
@@ -533,5 +541,87 @@ export const toolCallLogs = pgTable(
     index('tool_call_logs_tool_name_idx').on(table.toolName),
     index('tool_call_logs_status_idx').on(table.status),
     index('tool_call_logs_created_at_idx').on(table.createdAt),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Group Ordering (unguessable hashed invite tokens, isolated participant scope)
+// ---------------------------------------------------------------------------
+
+export const groupOrders = pgTable(
+  'group_orders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    restaurantId: text('restaurant_id').references(() => restaurants.id, {
+      onDelete: 'set null',
+    }),
+    inviteTokenHash: text('invite_token_hash').notNull().unique(),
+    status: groupOrderStatusEnum('status').notNull().default('open'),
+    version: integer('version').notNull().default(1),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('group_orders_version_positive_check', sql`${table.version} >= 1`),
+    index('group_orders_owner_idx').on(table.ownerUserId),
+    index('group_orders_expires_idx').on(table.expiresAt),
+  ],
+);
+
+export const groupOrderParticipants = pgTable(
+  'group_order_participants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    groupOrderId: uuid('group_order_id')
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    displayName: text('display_name').notNull(),
+    diet: dietEnum('diet').notNull().default('veg'),
+    allergens: text('allergens')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    participantTokenHash: text('participant_token_hash').notNull().unique(),
+    isOwner: boolean('is_owner').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('group_participants_group_idx').on(table.groupOrderId),
+  ],
+);
+
+export const groupOrderItems = pgTable(
+  'group_order_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    groupOrderId: uuid('group_order_id')
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: 'cascade' }),
+    participantId: uuid('participant_id')
+      .notNull()
+      .references(() => groupOrderParticipants.id, { onDelete: 'cascade' }),
+    dishId: text('dish_id')
+      .notNull()
+      .references(() => dishes.id, { onDelete: 'restrict' }),
+    quantity: integer('quantity').notNull(),
+    unitPricePaise: integer('unit_price_paise').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('group_items_unique_idx').on(
+      table.groupOrderId,
+      table.participantId,
+      table.dishId,
+    ),
+    check('group_items_qty_positive_check', sql`${table.quantity} > 0`),
+    check('group_items_price_positive_check', sql`${table.unitPricePaise} > 0`),
+    index('group_items_group_idx').on(table.groupOrderId),
   ],
 );

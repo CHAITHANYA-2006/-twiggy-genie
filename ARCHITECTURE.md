@@ -39,7 +39,7 @@ flowchart TD
     end
   end
 
-  Neon[("Neon PostgreSQL 16 (SSL, 15 tables)")]
+  Neon[("Neon PostgreSQL 16 (SSL, 18 tables)")]
   Gemini["Google Gemini API (gemini-3.5-flash-lite)"]
 
   Browser --> Express
@@ -66,9 +66,9 @@ flowchart TD
 
 ---
 
-## 2. Database Schema (15 PostgreSQL Tables)
+## 2. Database Schema (18 PostgreSQL Tables)
 
-Defined in [schema.ts](file:///C:/Users/chait/Desktop/Twiggy/apps/backend/src/db/schema.ts) and managed by Drizzle SQL migrations (`apps/backend/drizzle/0000–0002`):
+Defined in [schema.ts](file:///C:/Users/chait/Desktop/Twiggy/apps/backend/src/db/schema.ts) and managed by Drizzle SQL migrations (`apps/backend/drizzle/0000–0003`):
 
 ```mermaid
 erDiagram
@@ -97,6 +97,7 @@ erDiagram
 | Cart & Safety | `carts`, `cart_items`, `order_confirmations` | Single-restaurant active cart, integer `version`, persisted `active_constraints` JSONB, CSPRNG `tgc_` token hashes (`confirmation_token_hash`), `max_eta_minutes`, single-use `consumed_at`, 5-minute `expires_at` |
 | Orders | `orders`, `order_items`, `order_status_events` | Immutable price/item snapshots, deterministic `placed_at`-relative lifecycle progression, persisted audit timeline |
 | Agent & Audit | `conversations`, `messages`, `tool_call_logs`, `agent_turn_logs` | Persisted structured state, `internal_confirmation_id` (server-side only, never exposed to client/LLM), redacted MCP audit trail, token/latency/outcome turn metrics |
+| Group Ordering | `group_orders`, `group_order_participants`, `group_order_items` | Unguessable hashed `tgg_` invite links, isolated hashed `tgp_` guest tokens, single-restaurant policy, optimistic `version` locking, owner-only checkout to real cart & confirmation flow |
 
 ---
 

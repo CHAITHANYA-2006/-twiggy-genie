@@ -17,6 +17,8 @@ import { AuthPage } from '@/components/auth/AuthPage';
 import { ChatWorkspace, type UiChatMessage } from '@/components/chat/ChatWorkspace';
 import type { ToolActivityItem } from '@/components/chat/ToolActivityTrace';
 import { DeveloperView } from '@/components/developer/DeveloperView';
+import { GroupJoinPage } from '@/components/groups/GroupJoinPage';
+import { GroupOrderView } from '@/components/groups/GroupOrderView';
 import { LeftSidebar, type ActiveView } from '@/components/layout/LeftSidebar';
 import { RightCartSidebar } from '@/components/layout/RightCartSidebar';
 import { OrdersView } from '@/components/orders/OrdersView';
@@ -25,6 +27,7 @@ import { Sheet } from '@/components/ui/sheet';
 import {
   api,
   ApiClientError,
+  type ContextualRecsData,
   getStoredToken,
   setStoredToken,
 } from '@/lib/api';
@@ -80,6 +83,13 @@ export function App() {
 
   const [orders, setOrders] = React.useState<OrderSummary[]>([]);
   const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(null);
+  const [contextualRecs, setContextualRecs] = React.useState<ContextualRecsData | null>(null);
+
+  const inviteTokenFromUrl = React.useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const param = new URLSearchParams(window.location.search).get('groupInvite');
+    return param && param.startsWith('tgg_') ? param : null;
+  }, []);
 
   const [streaming, setStreaming] = React.useState(false);
   const [errorBanner, setErrorBanner] = React.useState<{
@@ -105,6 +115,7 @@ export function App() {
     setCart(null);
     setOrders([]);
     setSelectedOrderId(null);
+    setContextualRecs(null);
     setErrorBanner(null);
     setActiveView('chat');
     setLeftSheetOpen(false);
@@ -170,6 +181,11 @@ export function App() {
       setCart(cartRes);
       setConversations(convRes.conversations);
       setOrders(ordRes.orders);
+      // Fetch time-of-day, verified free weather (when reachable), and preference memory non-blockingly.
+      api
+        .getRecommendations(new Date().getHours(), true)
+        .then((recs) => setContextualRecs(recs))
+        .catch(() => undefined);
     } catch {
       clearUserState();
     } finally {
@@ -583,6 +599,10 @@ export function App() {
     await refreshCart();
   };
 
+  if (inviteTokenFromUrl) {
+    return <GroupJoinPage inviteToken={inviteTokenFromUrl} />;
+  }
+
   if (bootstrapping) {
     return (
       <div className="flex h-screen items-center justify-center gap-2 bg-[#fafaf9] text-sm text-stone-500">
@@ -700,6 +720,7 @@ export function App() {
               onEditCart={() => setRightSheetOpen(true)}
               onRequestFreshPreview={handleRequestPreview}
               onTrackOrder={handleTrackOrder}
+              contextualRecs={contextualRecs}
             />
           )}
           {activeView === 'orders' && (
@@ -710,6 +731,14 @@ export function App() {
               onOrdersUpdated={async () => {
                 await refreshOrders();
               }}
+            />
+          )}
+          {activeView === 'groups' && (
+            <GroupOrderView
+              onSentToCart={async () => {
+                await refreshCart();
+              }}
+              onRequestPreview={handleRequestPreview}
             />
           )}
           {activeView === 'profile' && (

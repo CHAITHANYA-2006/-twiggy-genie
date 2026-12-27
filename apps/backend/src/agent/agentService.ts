@@ -12,7 +12,9 @@ import {
 } from '@twiggy/shared';
 import type { AppEnv } from '../config/env.js';
 import { CartService } from '../services/cartService.js';
+import { ContextRecommendationService } from '../services/contextRecommendationService.js';
 import { pickStricterDiet } from '../services/guardrailService.js';
+import { PreferenceService } from '../services/preferenceService.js';
 import { ProfileService } from '../services/profileService.js';
 import { AgentError } from './agentErrors.js';
 import {
@@ -258,6 +260,8 @@ export class AgentService {
   private readonly profileService: ProfileService;
   private readonly cartService: CartService;
   private readonly conversationService: ConversationService;
+  private readonly preferenceService: PreferenceService;
+  private readonly contextService: ContextRecommendationService;
   private readonly llmProvider: ILlmProvider;
   private readonly mcpClientFactory: McpClientFactory;
 
@@ -266,6 +270,8 @@ export class AgentService {
     this.profileService = deps.profileService;
     this.cartService = deps.cartService;
     this.conversationService = deps.conversationService;
+    this.preferenceService = new PreferenceService();
+    this.contextService = new ContextRecommendationService();
     this.llmProvider = deps.llmProvider ?? createLlmProvider(deps.env);
     this.mcpClientFactory = deps.mcpClientFactory ?? connectAuthenticatedMcpSession;
   }
@@ -655,9 +661,18 @@ export class AgentService {
     );
 
     let assistantMessage = '';
+    let streamedFinalText = false;
     const seenCallSignatures = new Set<string>();
     const turnToolTrace: ToolTraceRecord[] = [];
     const turnRecommendations: RecommendationCard[] = [];
+
+    // Load authenticated preference memory & local time/weather context non-blockingly.
+    const [prefSummary, ctxInfo] = await Promise.all([
+      this.preferenceService.getUserPreferences(userId).catch(() => null),
+      this.contextService
+        .getContextualRecommendations(userId, { includeWeather: false })
+        .catch(() => null),
+    ]);
 
     try {
       const discoveredTools = await mcpSession.listTools();
@@ -717,11 +732,15 @@ export class AgentService {
             diet: profile.diet,
             allergens: profile.allergens,
             defaultBudgetRupees: profile.defaultBudget,
+            preferenceSummary: prefSummary?.promptSummary ?? null,
+            contextualHint: ctxInfo?.contextualHint ?? null,
           },
           buildModelStateSummary(state),
         );
 
         modelCallCount += 1;
+        let streamedCharsThisCall = 0;
+        let streamedBuffer = '';
         const llmResponse = await this.llmProvider.generate({
           systemPrompt,
           messages: llmMessages,
@@ -729,7 +748,31 @@ export class AgentService {
           temperature: this.env.AGENT_LLM_TEMPERATURE,
           maxOutputTokens: this.env.AGENT_LLM_MAX_OUTPUT_TOKENS,
           timeoutMs: this.env.AGENT_LLM_TIMEOUT_MS,
+          onTextDelta: (chunk) => {
+            if (!chunk) return;
+            streamedBuffer += chunk;
+            // Hold back only a tiny tail if a secret-token prefix could span chunks.
+            const tailMatch = streamedBuffer.match(/(?:t|tg|tgc|tge|tg_|tgc_|tge_)[A-Za-z0-9_-]*$/);
+            const flushEnd =
+              tailMatch && tailMatch[0].length < 48
+                ? streamedBuffer.length - tailMatch[0].length
+                : streamedBuffer.length;
+            if (flushEnd <= 0) return;
+            const safeSlice = redactSecretsFromText(streamedBuffer.slice(0, flushEnd));
+            streamedBuffer = streamedBuffer.slice(flushEnd);
+            if (safeSlice) {
+              streamedCharsThisCall += safeSlice.length;
+              emit('text_delta', { delta: safeSlice });
+            }
+          },
         });
+        if (streamedBuffer.length > 0) {
+          const safeTail = redactSecretsFromText(streamedBuffer);
+          if (safeTail) {
+            streamedCharsThisCall += safeTail.length;
+            emit('text_delta', { delta: safeTail });
+          }
+        }
 
         if (llmResponse.usage.inputTokens !== null) {
           totalInputTokens = (totalInputTokens ?? 0) + llmResponse.usage.inputTokens;
@@ -746,8 +789,9 @@ export class AgentService {
 
         if (llmResponse.toolCalls.length === 0) {
           assistantMessage =
-            llmResponse.text.trim() ||
+            redactSecretsFromText(llmResponse.text.trim()) ||
             'How can I help with your Twiggy order?';
+          streamedFinalText = streamedCharsThisCall > 0;
           if (
             state.confirmationStage === 'awaiting_confirmation' ||
             state.confirmationStage === 'awaiting_high_value_approval' ||
@@ -979,7 +1023,9 @@ export class AgentService {
           : {}),
       },
     );
-    emit('text_delta', { delta: assistantMessage });
+    if (!streamedFinalText) {
+      emit('text_delta', { delta: assistantMessage });
+    }
 
     return this.finalizeTurn({
       conversationId,

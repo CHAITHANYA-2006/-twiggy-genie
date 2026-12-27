@@ -35,32 +35,32 @@ function isQuotedOrInjectedText(raw: string): boolean {
 }
 
 const REJECT_PATTERNS = [
-  /^\s*(no|nope|nah|cancel|stop|abort|never\s*mind|don'?t\s*(place|order|proceed)|not\s+now)\b/i,
-  /\b(cancel\s+the\s+order|do\s+not\s+order|don'?t\s+confirm|reject)\b/i,
+  /^\s*(no|nope|nah|nahi|nahin|cancel|stop|abort|never\s*mind|don'?t\s*(place|order|proceed)|not\s+now|ruko|rehne\s+do|नहीं)\b/i,
+  /\b(cancel\s+the\s+order|do\s+not\s+order|don'?t\s+confirm|reject|order\s+mat\s+kar(na|o)?|abhi\s+order\s+mat|mat\s+kar(na|o)?|cancel\s+kar\s+do|nahi\s+chahiye|मत\s+करना|ऑर्डर\s+मत\s+करना)\b/i,
 ];
 
 const CONDITIONAL_PATTERNS = [
-  /\b(if|unless|maybe|probably|perhaps|not\s+sure|wait|hold\s+on|later|but|however|except|assuming|only\s+if|provided)\b/i,
+  /\b(if|unless|maybe|probably|perhaps|not\s+sure|wait|hold\s+on|later|but|however|except|assuming|only\s+if|provided|agar|shayad|baad\s+mein|lekin|magar|pehle\s+batao|soch\s+ke|dekh\s+ke)\b/i,
   /\?\s*$/,
 ];
 
 const NEW_SESSION_PATTERNS = [
-  /\b(start\s+over|new\s+order|fresh\s+order|reset\s+order|start\s+a\s+new\s+session|forget\s+that\s+order)\b/i,
+  /\b(start\s+over|new\s+order|fresh\s+order|reset\s+order|start\s+a\s+new\s+session|forget\s+that\s+order|naya\s+order|phir\s+se\s+shuru)\b/i,
 ];
 
 const EXPLICIT_HIGH_VALUE_PATTERNS = [
-  /\b(confirm|approve|yes|proceed|go\s+ahead)\b.*\b(high[- ]?value|over\s*₹?\s*2[,.]?000|above\s*₹?\s*2[,.]?000|large\s+order|2[,.]?000)\b/i,
+  /\b(confirm|approve|yes|proceed|go\s+ahead|haan|haa|pakka)\b.*\b(high[- ]?value|over\s*₹?\s*2[,.]?000|above\s*₹?\s*2[,.]?000|large\s+order|2[,.]?000|bada\s+order)\b/i,
   /^\s*(yes[,.!\s]+i\s+confirm\s+this\s+high[- ]?value\s+order|approve\s+high[- ]?value|confirm\s+high[- ]?value)\s*[.!]?\s*$/i,
 ];
 
 const EXPLICIT_BUDGET_OVERRIDE_PATTERNS = [
-  /\b(approve|override|allow|confirm|yes|okay|ok|proceed)\b.*\b(budget|over\s+budget|exceed|limit)\b/i,
+  /\b(approve|override|allow|confirm|yes|okay|ok|proceed|haan|haa|theek\s+hai)\b.*\b(budget|over\s+budget|exceed|limit)\b/i,
   /^\s*(override\s+budget|yes[,.!\s]+exceed\s+my\s+budget|approve\s+budget\s+override)\s*[.!]?\s*$/i,
 ];
 
 const EXPLICIT_CONFIRM_PATTERNS = [
-  /^\s*(yes|yep|yeah|sure|ok|okay|confirm|confirmed|approve|approved|go\s+ahead|place\s+(it|the\s+order)|proceed|do\s+it|haan|ha\s+ji|theek\s+hai|kar\s+do|order\s+kar\s+do)\s*[.!]?\s*$/i,
-  /^\s*(haan|ha\s+ji|theek\s+hai|ok|okay|yes)[,!\s]+(please\s+)?(kar\s+do|order\s+kar\s+do|place|confirm|proceed\s+with)\s*(it|the\s+order)?\s*[.!]?\s*$/i,
+  /^\s*(yes|yep|yeah|sure|ok|okay|confirm|confirmed|approve|approved|go\s+ahead|place\s+(it|the\s+order)|proceed|do\s+it|haan|haa|hanji|ha\s+ji|haan\s+ji|bilkul|pakka|theek\s+hai|kar\s+do|order\s+kar\s+do|place\s+kar\s+do|हाँ|ठीक\s+है|कर\s+दो|ऑर्डर\s+कर\s+दो)\s*[.!]?\s*$/i,
+  /^\s*(haan|haa|hanji|ha\s+ji|haan\s+ji|theek\s+hai|bilkul|ok|okay|yes|हाँ)[,!\s]+(please\s+)?(abhi\s+)?(kar\s+do|order\s+kar\s+do|place\s+kar\s+do|place|confirm|proceed\s+with)\s*(it|the\s+order)?\s*[.!]?\s*$/i,
   /^\s*confirm\s+(the\s+)?order\s*[.!]?\s*$/i,
 ];
 

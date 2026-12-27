@@ -70,22 +70,80 @@ export function OrdersView({
     void loadDetail(selectedOrderId);
   }, [selectedOrderId, loadDetail]);
 
-  // Efficient polling strictly while the selected order is non-terminal.
+  // Live authenticated SSE stream while the selected order is non-terminal (with polling fallback).
   React.useEffect(() => {
     if (!detail || isTerminalOrderStatus(detail.status)) return;
-    const timer = window.setInterval(() => {
-      api
-        .getOrder(detail.id)
-        .then((fresh) => {
-          setDetail(fresh);
-          if (fresh.status !== detail.status) {
+    const orderId = detail.id;
+    const abort = new AbortController();
+    let active = true;
+    let fallbackTimer: number | null = null;
+
+    const startFallback = () => {
+      if (fallbackTimer !== null) return;
+      fallbackTimer = window.setInterval(() => {
+        api
+          .getOrder(orderId)
+          .then((fresh) => {
+            if (!active) return;
+            setDetail(fresh);
             void onOrdersUpdated();
+          })
+          .catch(() => undefined);
+      }, 5000);
+    };
+
+    const run = async () => {
+      try {
+        const res = await api.openOrderStream(orderId, abort.signal);
+        if (!res.body) {
+          startFallback();
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buf = '';
+        while (active) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+          let sep = buf.indexOf('\n\n');
+          while (sep !== -1) {
+            const raw = buf.slice(0, sep);
+            buf = buf.slice(sep + 2);
+            const lines = raw.split('\n');
+            const evLine = lines.find((l) => l.startsWith('event:'));
+            const dLine = lines.find((l) => l.startsWith('data:'));
+            if (evLine && dLine) {
+              const evName = evLine.slice(6).trim();
+              try {
+                const payload = JSON.parse(dLine.slice(5).trim()) as {
+                  order?: OrderView;
+                };
+                if (evName === 'order_status' && payload.order) {
+                  setDetail(payload.order);
+                  void onOrdersUpdated();
+                } else if (evName === 'done') {
+                  active = false;
+                }
+              } catch {
+                // Ignore malformed event.
+              }
+            }
+            sep = buf.indexOf('\n\n');
           }
-        })
-        .catch(() => undefined);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [detail, onOrdersUpdated]);
+        }
+      } catch {
+        if (active && !abort.signal.aborted) startFallback();
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+      abort.abort();
+      if (fallbackTimer !== null) window.clearInterval(fallbackTimer);
+    };
+  }, [detail?.id, detail?.status]);
 
   const handleCancel = async () => {
     if (!detail) return;

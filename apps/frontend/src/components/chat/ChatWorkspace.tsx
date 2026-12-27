@@ -7,14 +7,18 @@ import type {
 import {
   AlertCircle,
   ArrowUp,
-  CheckCircle2,
   Loader2,
+  Mic,
+  MicOff,
   Sparkles,
   User,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SafeMarkdown } from '@/components/ui/safe-markdown';
-import { formatInr } from '@/lib/format';
+import type { ContextualRecsData } from '@/lib/api';
+import { LiveOrderTracker } from './LiveOrderTracker';
 import { OrderPreviewCard } from './OrderPreviewCard';
 import { RecommendationCards } from './RecommendationCards';
 import { ToolActivityTrace, type ToolActivityItem } from './ToolActivityTrace';
@@ -58,6 +62,18 @@ interface ChatWorkspaceProps {
   onEditCart: () => void;
   onRequestFreshPreview: () => void;
   onTrackOrder: (orderId: string) => void;
+  contextualRecs?: ContextualRecsData | null;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((ev: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
 }
 
 export function ChatWorkspace({
@@ -75,10 +91,100 @@ export function ChatWorkspace({
   onEditCart,
   onRequestFreshPreview,
   onTrackOrder,
+  contextualRecs,
 }: ChatWorkspaceProps) {
   const [input, setInput] = React.useState('');
+  const [listening, setListening] = React.useState(false);
+  const [voiceNote, setVoiceNote] = React.useState<string | null>(null);
+  const [speakReplies, setSpeakReplies] = React.useState(false);
+  const lastSpokenIdRef = React.useRef<string | null>(null);
+  const recognitionRef = React.useRef<SpeechRecognitionLike | null>(null);
   const bottomRef = React.useRef<HTMLDivElement | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+
+  const speechRecCtor = React.useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // Optional spoken assistant replies (never auto-submits or auto-confirms anything).
+  React.useEffect(() => {
+    if (!speakReplies || streaming) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const last = [...messages].reverse().find((m) => m.role === 'assistant' && m.content.trim());
+    if (!last || last.id === lastSpokenIdRef.current) return;
+    lastSpokenIdRef.current = last.id;
+    window.speechSynthesis.cancel();
+    const clean = last.content.replace(/[*_`#>]/g, '').slice(0, 600);
+    const utt = new SpeechSynthesisUtterance(clean);
+    utt.rate = 1.0;
+    window.speechSynthesis.speak(utt);
+  }, [messages, streaming, speakReplies]);
+
+  const toggleListening = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    if (!speechRecCtor) {
+      setVoiceNote('Voice input is not supported in this browser — please type instead.');
+      return;
+    }
+    setVoiceNote(null);
+    const rec = new speechRecCtor();
+    rec.lang = 'en-IN';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (ev) => {
+      let transcript = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        transcript += ev.results[i]?.[0]?.transcript ?? '';
+      }
+      // Put transcript in editable input ONLY — never auto-send or auto-confirm!
+      setInput(transcript.trim());
+    };
+    rec.onerror = (ev) => {
+      setListening(false);
+      setVoiceNote(
+        ev.error === 'not-allowed'
+          ? 'Microphone permission denied. Type your request instead.'
+          : 'Voice capture stopped. Edit or type your message below.',
+      );
+    };
+    rec.onend = () => {
+      setListening(false);
+      textareaRef.current?.focus();
+    };
+    recognitionRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      setVoiceNote('Unable to start microphone right now.');
+    }
+  };
+
+  const toggleSpeak = () => {
+    if (speakReplies && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakReplies((v) => !v);
+  };
 
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -114,7 +220,11 @@ export function ChatWorkspace({
             Restoring conversation…
           </div>
         ) : messages.length === 0 ? (
-          <WelcomeScreen onSelectPrompt={onSendMessage} disabled={streaming} />
+          <WelcomeScreen
+            onSelectPrompt={onSendMessage}
+            disabled={streaming}
+            contextualRecs={contextualRecs}
+          />
         ) : (
           <div className="mx-auto max-w-3xl space-y-5">
             {messages.map((msg, idx) => {
@@ -166,36 +276,14 @@ export function ChatWorkspace({
                         )}
 
                         {msg.placedOrder && (
-                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
-                            <div className="flex items-center gap-2">
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                              <div>
-                                <p className="font-semibold">
-                                  Order placed
-                                  {msg.placedOrder.orderNumber
-                                    ? ` · ${msg.placedOrder.orderNumber}`
-                                    : ''}
-                                </p>
-                                <p className="text-[11px] text-emerald-800">
-                                  {msg.placedOrder.totalRupees !== undefined
-                                    ? formatInr(msg.placedOrder.totalRupees)
-                                    : ''}
-                                  {msg.placedOrder.etaMinutes
-                                    ? ` · Est. ${msg.placedOrder.etaMinutes} min`
-                                    : ''}{' '}
-                                  · Simulated
-                                </p>
-                              </div>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => onTrackOrder(msg.placedOrder!.orderId)}
-                              className="h-7 border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100"
-                            >
-                              Track order
-                            </Button>
-                          </div>
+                          <LiveOrderTracker
+                            orderId={msg.placedOrder.orderId}
+                            orderNumber={msg.placedOrder.orderNumber}
+                            initialStatus={msg.placedOrder.status}
+                            initialTotalRupees={msg.placedOrder.totalRupees}
+                            initialEtaMinutes={msg.placedOrder.etaMinutes}
+                            onTrackOrder={onTrackOrder}
+                          />
                         )}
                       </div>
                     )}
@@ -265,12 +353,45 @@ export function ChatWorkspace({
             disabled={streaming}
             placeholder={
               pendingPreview
-                ? 'Reply "confirm", "cancel", or request a change…'
-                : 'Ask Genie what you’re craving…'
+                ? 'Reply confirm or cancel…'
+                : 'Message Genie…'
             }
             aria-label="Message Genie"
             className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none disabled:opacity-60"
           />
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            onClick={toggleListening}
+            disabled={streaming}
+            aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+            title={
+              speechRecCtor
+                ? listening
+                  ? 'Listening… click to stop'
+                  : 'Speak your order (uses browser speech recognition)'
+                : 'Voice input unsupported in this browser'
+            }
+            className={`h-9 w-9 shrink-0 rounded-xl ${
+              listening ? 'bg-red-100 text-red-700 animate-pulse' : 'text-stone-500 hover:bg-stone-200'
+            }`}
+          >
+            {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            onClick={toggleSpeak}
+            aria-label={speakReplies ? 'Mute spoken replies' : 'Speak assistant replies'}
+            title={speakReplies ? 'Spoken replies on (click to mute)' : 'Enable spoken replies'}
+            className={`h-9 w-9 shrink-0 rounded-xl ${
+              speakReplies ? 'bg-orange-100 text-orange-700' : 'text-stone-500 hover:bg-stone-200'
+            }`}
+          >
+            {speakReplies ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </Button>
           <Button
             type="button"
             size="icon"
@@ -286,6 +407,13 @@ export function ChatWorkspace({
             )}
           </Button>
         </div>
+        {(listening || voiceNote) && (
+          <p className="mx-auto mt-1 max-w-3xl text-center text-[11px] font-medium text-orange-700">
+            {listening
+              ? 'Listening… transcript is editable before sending (never auto-confirms orders).'
+              : voiceNote}
+          </p>
+        )}
         <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-stone-400">
           Orders are always simulated · Genie will always ask before placing an order
         </p>

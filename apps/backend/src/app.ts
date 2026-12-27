@@ -12,17 +12,22 @@ import { createAuthRouter } from './routes/auth.js';
 import { createCartRouter } from './routes/cart.js';
 import { createChatRouter } from './routes/chat.js';
 import { createEvalRouter } from './routes/eval.js';
+import { createGroupsRouter } from './routes/groups.js';
 import { createHealthRouter } from './routes/health.js';
 import { createMcpRouter } from './routes/mcp.js';
 import { createOrdersRouter } from './routes/orders.js';
 import { createProfileRouter } from './routes/profile.js';
+import { createRecommendationsRouter } from './routes/recommendations.js';
 import { createRestaurantsRouter } from './routes/restaurants.js';
 import { createSystemRouter } from './routes/system.js';
 import { AuthService } from './services/authService.js';
 import { CartService } from './services/cartService.js';
 import { CatalogService } from './services/catalogService.js';
+import { ContextRecommendationService } from './services/contextRecommendationService.js';
 import { EvalService } from './services/evalService.js';
+import { GroupOrderService } from './services/groupOrderService.js';
 import { OrderService } from './services/orderService.js';
+import { PreferenceService } from './services/preferenceService.js';
 import { ProfileService } from './services/profileService.js';
 
 export interface AppDependencies {
@@ -45,6 +50,9 @@ export function createApp(deps: AppDependencies = {}): Express {
   const catalogService = deps.catalogService ?? new CatalogService();
   const cartService = deps.cartService ?? new CartService();
   const orderService = deps.orderService ?? new OrderService(undefined, env);
+  const preferenceService = new PreferenceService();
+  const contextService = new ContextRecommendationService();
+  const groupOrderService = new GroupOrderService();
   const conversationService = deps.conversationService ?? new ConversationService();
   const agentService =
     deps.agentService ??
@@ -162,6 +170,21 @@ export function createApp(deps: AppDependencies = {}): Express {
       cartService,
       orderService,
       allowedOrigins,
+    }),
+  );
+  app.use(
+    '/api/groups',
+    createGroupsRouter({
+      authService,
+      groupOrderService,
+    }),
+  );
+  app.use(
+    '/api',
+    createRecommendationsRouter({
+      authService,
+      preferenceService,
+      contextService,
     }),
   );
   app.use(

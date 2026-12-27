@@ -7,12 +7,13 @@ import {
   Plus,
   Sparkles,
   UserCircle2,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DIET_LABELS, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-export type ActiveView = 'chat' | 'orders' | 'profile' | 'developer';
+export type ActiveView = 'chat' | 'orders' | 'groups' | 'profile' | 'developer';
 
 interface LeftSidebarProps {
   profile: ProfileResponse;
@@ -95,6 +96,20 @@ export function LeftSidebar({
               {activeOrderCount}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectView('groups')}
+          className={cn(
+            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer',
+            activeView === 'groups'
+              ? 'bg-orange-50 text-orange-700'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900',
+          )}
+        >
+          <Users className="h-4 w-4" />
+          Group Order
         </button>
 
         <button
