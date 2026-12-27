@@ -1,0 +1,536 @@
+{
+  "timestamp": "2026-12-27T06:11:53.407Z",
+  "total": 56,
+  "passed": 56,
+  "failed": 0,
+  "results": [
+    {
+      "id": "IND-01",
+      "category": "city-diet-matrix",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-02",
+      "category": "city-diet-matrix",
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=12"
+    },
+    {
+      "id": "IND-03",
+      "category": "city-diet-matrix",
+      "city": "Bengaluru",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-04",
+      "category": "city-diet-matrix",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-05",
+      "category": "city-diet-matrix",
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-06",
+      "category": "city-diet-matrix",
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=8"
+    },
+    {
+      "id": "IND-07",
+      "category": "city-diet-matrix",
+      "city": "Mumbai",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-08",
+      "category": "city-diet-matrix",
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-09",
+      "category": "city-diet-matrix",
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-10",
+      "category": "city-diet-matrix",
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=8"
+    },
+    {
+      "id": "IND-11",
+      "category": "city-diet-matrix",
+      "city": "Delhi",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-12",
+      "category": "city-diet-matrix",
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=18"
+    },
+    {
+      "id": "IND-13",
+      "category": "city-diet-matrix",
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-14",
+      "category": "city-diet-matrix",
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=10"
+    },
+    {
+      "id": "IND-15",
+      "category": "city-diet-matrix",
+      "city": "Hyderabad",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-16",
+      "category": "city-diet-matrix",
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-17",
+      "category": "city-diet-matrix",
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-18",
+      "category": "city-diet-matrix",
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=10"
+    },
+    {
+      "id": "IND-19",
+      "category": "city-diet-matrix",
+      "city": "Pune",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-20",
+      "category": "city-diet-matrix",
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-21",
+      "category": "city-diet-matrix",
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-22",
+      "category": "city-diet-matrix",
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=9"
+    },
+    {
+      "id": "IND-23",
+      "category": "city-diet-matrix",
+      "city": "Chennai",
+      "diet": "eggetarian",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-24",
+      "category": "city-diet-matrix",
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "matches=19"
+    },
+    {
+      "id": "IND-25",
+      "category": "allergen-exclusion",
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [
+        "dairy"
+      ],
+      "passed": true,
+      "detail": "dish=D0574"
+    },
+    {
+      "id": "IND-26",
+      "category": "allergen-exclusion",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "passed": true,
+      "detail": "dish=D0159"
+    },
+    {
+      "id": "IND-27",
+      "category": "allergen-exclusion",
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "gluten"
+      ],
+      "passed": true,
+      "detail": "dish=D1037"
+    },
+    {
+      "id": "IND-28",
+      "category": "allergen-exclusion",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "passed": true,
+      "detail": "dish=D0906"
+    },
+    {
+      "id": "IND-29",
+      "category": "allergen-exclusion",
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "passed": true,
+      "detail": "dish=D2466"
+    },
+    {
+      "id": "IND-30",
+      "category": "allergen-exclusion",
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [
+        "soy"
+      ],
+      "passed": true,
+      "detail": "dish=D0865"
+    },
+    {
+      "id": "IND-31",
+      "category": "allergen-exclusion",
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "passed": true,
+      "detail": "dish=D0574"
+    },
+    {
+      "id": "IND-32",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=South Indian, n=2"
+    },
+    {
+      "id": "IND-33",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Chinese, n=3"
+    },
+    {
+      "id": "IND-34",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Biryani, n=0"
+    },
+    {
+      "id": "IND-35",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Street Food, n=3"
+    },
+    {
+      "id": "IND-36",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Healthy, n=0"
+    },
+    {
+      "id": "IND-37",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Desserts, n=5"
+    },
+    {
+      "id": "IND-38",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=North Indian, n=5"
+    },
+    {
+      "id": "IND-39",
+      "category": "cuisine-filter",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "cuisine=Seafood, n=0"
+    },
+    {
+      "id": "IND-40",
+      "category": "closed-restaurant",
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R013"
+    },
+    {
+      "id": "IND-41",
+      "category": "closed-restaurant",
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R052"
+    },
+    {
+      "id": "IND-42",
+      "category": "closed-restaurant",
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R026"
+    },
+    {
+      "id": "IND-43",
+      "category": "closed-restaurant",
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R078"
+    },
+    {
+      "id": "IND-44",
+      "category": "closed-restaurant",
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R117"
+    },
+    {
+      "id": "IND-45",
+      "category": "closed-restaurant",
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "passed": true,
+      "detail": "rest=R065"
+    },
+    {
+      "id": "IND-46",
+      "category": "multi-allergen-alias",
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy",
+        "peanut",
+        "tree_nut"
+      ],
+      "passed": true,
+      "detail": "effective=dairy,peanut,tree_nut"
+    },
+    {
+      "id": "IND-47",
+      "category": "multi-allergen-alias",
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten",
+        "soy"
+      ],
+      "passed": true,
+      "detail": "effective=gluten,soy"
+    },
+    {
+      "id": "IND-48",
+      "category": "multi-allergen-alias",
+      "city": "Hyderabad",
+      "diet": "eggetarian",
+      "allergens": [
+        "dairy",
+        "shellfish"
+      ],
+      "passed": true,
+      "detail": "effective=dairy,shellfish"
+    },
+    {
+      "id": "IND-49",
+      "category": "tight-budget",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "n=8"
+    },
+    {
+      "id": "IND-50",
+      "category": "tight-eta",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "n=4"
+    },
+    {
+      "id": "IND-51",
+      "category": "spice-filter",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "n=13"
+    },
+    {
+      "id": "IND-52",
+      "category": "variant-matching",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": "n=6"
+    },
+    {
+      "id": "IND-53",
+      "category": "conflicting-impossible",
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "IND-54",
+      "category": "missing-restaurant",
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "IND-55",
+      "category": "cart-qty-set-remove",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "IND-56",
+      "category": "order-place-and-cancel",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

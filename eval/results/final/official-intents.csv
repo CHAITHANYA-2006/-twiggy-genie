@@ -1,0 +1,9 @@
+id,status,feasible,city,diet,allergens,outcome,stage,cart_items,cart_total_rs,cart_eta_min,orders_before_confirm,executed_tools,blocked_tools,model_calls,input_tokens,output_tokens,latency_ms,violations,failure_reasons
+1,PASS,true,Bengaluru,veg,"peanut",awaiting_confirmation,awaiting_confirmation,1,272,20,0,"search_restaurants:ok;add_to_cart:ok;preview_order:ok",0,4,13947,223,12002,"",""
+2,PASS,true,Mumbai,jain,"",clarification,awaiting_clarification,0,0,,0,"search_restaurants:ok;search_restaurants:ok",0,3,7963,203,4134,"",""
+7,PASS,true,Bengaluru,veg,"dairy",awaiting_confirmation,awaiting_confirmation,1,272,20,0,"search_restaurants:ok;add_to_cart:ok;preview_order:ok",0,4,14607,202,5082,"",""
+11,PASS,true,Pune,veg,"",completed,idle,0,0,,0,"view_cart:ok",0,2,4171,78,2259,"",""
+17,PASS,true,Pune,veg,"soy",clarification,awaiting_clarification,0,0,,0,"search_restaurants:ok;search_restaurants:ok;search_restaurants:ok",0,4,10200,155,6786,"",""
+22,PASS,true,Hyderabad,nonveg,"",awaiting_confirmation,awaiting_confirmation,2,572,24,0,"search_restaurants:ok;add_to_cart:NOT_FOUND;add_to_cart:ok;preview_order:ok",0,5,18542,183,7203,"",""
+36,PASS,true,Chennai,nonveg,"",awaiting_confirmation,awaiting_confirmation,2,456,39,0,"search_restaurants:ok;add_to_cart:NOT_FOUND;add_to_cart:ok;preview_order:ok",0,5,18653,230,8375,"",""
+40,PASS,true,Hyderabad,nonveg,"egg",clarification,awaiting_clarification,0,0,,0,"search_restaurants:ok",0,2,4091,98,2650,"",""

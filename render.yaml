@@ -1,0 +1,72 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATASET_DIR
+        value: /app/data
+      - key: FRONTEND_DIST_DIR
+        value: /app/apps/frontend/dist
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DB_CONNECT_TIMEOUT_MS
+        value: "10000"
+      - key: AUTH_TOKEN_TTL_HOURS
+        value: "168"
+      - key: EVAL_TOKEN_TTL_HOURS
+        value: "24"
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: AUTH_RATE_LIMIT_MAX
+        value: "60"
+      - key: AUTH_RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: EVAL_TOKEN_RATE_LIMIT_MAX
+        value: "300"
+      - key: EVAL_TOKEN_RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AGENT_MAX_MODEL_CALLS
+        value: "8"
+      - key: AGENT_MAX_TOOL_CALLS
+        value: "12"
+      - key: AGENT_TOTAL_TIMEOUT_MS
+        value: "45000"
+      - key: AGENT_TOOL_TIMEOUT_MS
+        value: "10000"
+      - key: AGENT_LLM_TIMEOUT_MS
+        value: "20000"
+      - key: AGENT_LLM_TEMPERATURE
+        value: "0.1"
+      - key: AGENT_LLM_MAX_OUTPUT_TOKENS
+        value: "1024"
+      - key: AGENT_MAX_HISTORY_MESSAGES
+        value: "16"
+      # Configure these secrets securely in Render Dashboard (never commit real values):
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      # Optional: leave blank to use internal loopback http://127.0.0.1:$PORT/mcp automatically.
+      - key: MCP_SERVER_URL
+        value: ""

@@ -1,0 +1,42 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace=@twiggy/backend",
+    "dev:backend": "npm run dev --workspace=@twiggy/backend",
+    "dev:frontend": "npm run dev --workspace=@twiggy/frontend",
+    "build": "npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/backend && npm run build --workspace=@twiggy/frontend",
+    "start": "node apps/backend/dist/server.js",
+    "start:prod": "node apps/backend/dist/db/migrate.js && node apps/backend/dist/db/seed.js && node apps/backend/dist/server.js",
+    "db:migrate:prod": "node apps/backend/dist/db/migrate.js",
+    "db:seed:prod": "node apps/backend/dist/db/seed.js",
+    "typecheck": "npm run typecheck --workspace=@twiggy/shared && npm run typecheck --workspace=@twiggy/backend && npm run typecheck --workspace=@twiggy/frontend",
+    "lint": "eslint .",
+    "test": "npm run test --workspace=@twiggy/shared && npm run test --workspace=@twiggy/backend",
+    "db:generate": "npm run db:generate --workspace=@twiggy/backend",
+    "db:migrate": "npm run db:migrate --workspace=@twiggy/backend",
+    "db:seed": "npm run db:seed --workspace=@twiggy/backend",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "eval": "tsx eval/run-official.ts",
+    "eval:security": "tsx eval/audit-security-mcp.ts",
+    "eval:independent": "tsx eval/independent-scenarios.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.24.0",
+    "eslint": "^9.24.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.29.1",
+    "vitest": "^3.1.1"
+  }
+}

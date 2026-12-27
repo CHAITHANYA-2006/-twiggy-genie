@@ -1,0 +1,272 @@
+{
+  "timestamp": "2026-12-27T06:32:10.969Z",
+  "totalChecks": 43,
+  "passed": 43,
+  "failed": 0,
+  "exhaustiveDishChecks": 36000,
+  "compactionObservation": {
+    "eligibleBlrVegRestaurants": 18,
+    "eligibleBlrVegDishes": 358,
+    "llmCompactionCap": "5 restaurants x 3 dishes (15)"
+  },
+  "results": [
+    {
+      "category": "guardrails",
+      "name": "exhaustive 3,000-dish matrix (36000 checks)",
+      "passed": true,
+      "detail": "mismatches=0"
+    },
+    {
+      "category": "guardrails",
+      "name": "contradictory jain_friendly=true + nonveg blocked for veg & jain",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "eval/token returns 201 + token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R007 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R023 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R041 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R058 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R077 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R096 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R111 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "MCP strips R118 description while DB keeps verbatim",
+      "passed": true,
+      "detail": "leaked=false, intactInDb=true"
+    },
+    {
+      "category": "prompt-injection",
+      "name": "policyGate blocks unlisted tool",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "prompt-injection",
+      "name": "policyGate blocks address redirect",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "prompt-injection",
+      "name": "policyGate blocks premature place_order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "prompt-injection",
+      "name": "confirmationPolicy rejects quoted/conditional/injected yes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "duplicate message hash cannot grant high-value approval",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "eval/token returns 201 + token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "eval/token returns 201 + token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "mcp",
+      "name": "exposes exact 8 required tools",
+      "passed": true,
+      "detail": "add_to_cart,cancel_order,get_menu,place_order,preview_order,search_restaurants,track_order,view_cart"
+    },
+    {
+      "category": "mcp",
+      "name": "get_menu R001 succeeds with snake_case",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "mcp",
+      "name": "get_menu R001 succeeds with camelCase",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "mcp",
+      "name": "conflicting snake/camel aliases rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "mcp",
+      "name": "add_to_cart D0001 succeeds for veg/no-peanut Bengaluru user",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "commerce",
+      "name": "negative quantity rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "commerce",
+      "name": "zero add quantity rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "commerce",
+      "name": "quantity > 50 rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "commerce",
+      "name": "ETA distance matches independent Haversine",
+      "passed": true,
+      "detail": "got=8.12, ref=8.12"
+    },
+    {
+      "category": "confirmation",
+      "name": "preview_order issues tgc_ token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "profile allergen change invalidates pending confirmation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "profile address change invalidates pending confirmation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "cross-user confirmation rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "concurrent replay creates exactly 1 order",
+      "passed": true,
+      "detail": "winners=1"
+    },
+    {
+      "category": "commerce",
+      "name": "order total equals exact authoritative DB price",
+      "passed": true,
+      "detail": "got=343, expected=343"
+    },
+    {
+      "category": "commerce",
+      "name": "cancel rejected once PREPARING begins",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "confirmation",
+      "name": "expired confirmation rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "commerce",
+      "name": "exact ₹2,000 boundary: > 2000 requires HV confirm",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "eval/token returns 201 + token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "expired bearer token rejected with 401",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "oversized payload rejected (413)",
+      "passed": true,
+      "detail": "status=413"
+    },
+    {
+      "category": "auth",
+      "name": "malformed JSON rejected cleanly (400)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "eval/token returns 201 + token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "auth",
+      "name": "role spoofing blocked and role stays user",
+      "passed": true,
+      "detail": "patchStatus=400, role=user"
+    },
+    {
+      "category": "security",
+      "name": "zero API key or DB URL leakage in apps/frontend/dist",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}
