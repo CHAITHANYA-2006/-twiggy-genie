@@ -10,6 +10,17 @@ An AI-first food-ordering platform and authenticated remote MCP server built wit
 - **Full Evaluation Report:** [eval/REPORT.md](file:///C:/Users/chait/Desktop/Twiggy/eval/REPORT.md)
 - **Submission & Demo Guide:** [SUBMISSION.md](file:///C:/Users/chait/Desktop/Twiggy/SUBMISSION.md)
 
+### Demo Account for Evaluators (Non-Privileged User)
+
+| Field | Value |
+|---|---|
+| **Email** | `demo@twiggygenie.com` |
+| **Password** | `TwiggyDemo2026!` |
+| **Profile** | `Twiggy Demo User` · Bengaluru · Vegetarian · Excludes `peanut` · Default budget `₹500` |
+| **Sample Address** | `100 Feet Road, Indiranagar, Bengaluru 560038` *(simulated)* |
+
+*This is an ordinary, non-privileged user account (`role: user`) with an empty initial cart. Evaluators may also register fresh independent accounts directly in the UI (`POST /api/auth/signup`) or obtain isolated evaluation bearer tokens via `POST /api/eval/token`.*
+
 ---
 
 ## System Architecture

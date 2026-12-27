@@ -12,6 +12,15 @@
 - **Health Endpoint:** https://twiggy-genie-tu3x.onrender.com/health (`database: "connected"`, warm `67–77 ms`)
 - **Evaluation Token Endpoint:** `POST https://twiggy-genie-tu3x.onrender.com/api/eval/token`
 
+### Dedicated Evaluator Demo Account (Non-Privileged)
+- **Email:** `demo@twiggygenie.com`
+- **Password:** `TwiggyDemo2026!`
+- **Name / City / Diet:** `Twiggy Demo User` · `Bengaluru` · `Vegetarian` (`veg`)
+- **Allergens / Budget:** Excludes `peanut` · Default budget `₹500`
+- **Sample Address:** `100 Feet Road, Indiranagar, Bengaluru 560038` *(simulated)*
+- **Initial Cart:** Empty (`0` items); ordinary non-privileged user (`role: user`).
+- **Alternatives:** Evaluators may also register fresh independent accounts via **Sign up** (`POST /api/auth/signup`) or generate isolated bearer tokens for `/mcp` via `POST /api/eval/token`.
+
 ---
 
 ## 2. Exact Reproducible Evaluation & Verification Commands
