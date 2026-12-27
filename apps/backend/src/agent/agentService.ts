@@ -171,9 +171,10 @@ function extractHardConstraintDelta(message: string): ExtractedConstraintDelta {
  * Redacts raw `confirmation_id` from tool outputs before passing back to the LLM
  * and trims oversized `search_restaurants` payloads to minimize token usage.
  */
-function sanitizeToolResultForModel(
+export function sanitizeToolResultForModel(
   toolName: string,
   data: Record<string, unknown>,
+  requestArgs?: Record<string, unknown>,
 ): Record<string, unknown> {
   if (toolName === 'preview_order' && 'confirmation_id' in data) {
     const clone = { ...data };
@@ -181,7 +182,20 @@ function sanitizeToolResultForModel(
     return clone;
   }
   if (toolName === 'search_restaurants' && Array.isArray(data.results)) {
-    const compactResults = (data.results as Array<Record<string, unknown>>)
+    const requestedNameRaw =
+      typeof requestArgs?.restaurant_name === 'string'
+        ? requestArgs.restaurant_name.trim()
+        : typeof requestArgs?.restaurantName === 'string'
+          ? requestArgs.restaurantName.trim()
+          : '';
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const rawResults = data.results as Array<Record<string, unknown>>;
+    const hasExactRestaurantMatch =
+      requestedNameRaw.length > 0
+        ? rawResults.some((r) => typeof r.name === 'string' && norm(r.name) === norm(requestedNameRaw))
+        : undefined;
+
+    const compactResults = rawResults
       .slice(0, 5)
       .map((r) => ({
         restaurant_id: r.id,
@@ -210,6 +224,12 @@ function sanitizeToolResultForModel(
       ok: data.ok,
       total_restaurants: data.total_restaurants,
       applied_constraints: data.applied_constraints,
+      ...(requestedNameRaw
+        ? {
+            requested_restaurant_name: requestedNameRaw,
+            exact_restaurant_match: hasExactRestaurantMatch,
+          }
+        : {}),
       results: compactResults,
     };
   }
@@ -974,7 +994,11 @@ export class AgentService {
             role: 'tool',
             toolName: policy.toolName,
             callId: call.id,
-            result: sanitizeToolResultForModel(policy.toolName, toolResult.data),
+            result: sanitizeToolResultForModel(
+              policy.toolName,
+              toolResult.data,
+              policy.sanitizedArgs,
+            ),
           });
         }
 
