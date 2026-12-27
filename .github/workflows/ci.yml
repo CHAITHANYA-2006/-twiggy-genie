@@ -31,7 +31,7 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://twiggy_test:twiggy_test_password@127.0.0.1:5432/twiggy_genie_test
-      DATASET_DIR: ./data
+      DATASET_DIR: ${{ github.workspace }}/data
       LLM_PROVIDER: gemini
       LLM_MODEL: gemini-3.5-flash-lite
       # Never pass production secrets to CI or pull-request builds.
