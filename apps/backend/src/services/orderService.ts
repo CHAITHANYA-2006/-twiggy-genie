@@ -46,6 +46,7 @@ import {
   calculatePricing,
   describeFeePolicy,
   evaluateBudgetWarnings,
+  getPricingConfig,
   isHighValueOrder,
 } from './pricingService.js';
 
@@ -369,7 +370,7 @@ export class OrderService implements IOrderService {
         deliveryLng,
         totalPrepMinutes,
       );
-      const pricing = calculatePricing(subtotalPaise, eta.roadDistanceKm);
+      const pricing = calculatePricing(subtotalPaise, eta.roadDistanceKm, getPricingConfig(this.env));
 
       const requestedBudgetPaise =
         input.maxBudget !== undefined ? rupeesToPaise(input.maxBudget) : undefined;
@@ -635,7 +636,7 @@ export class OrderService implements IOrderService {
         confirmation.deliveryLng,
         totalPrepMinutes,
       );
-      const pricing = calculatePricing(subtotalPaise, eta.roadDistanceKm);
+      const pricing = calculatePricing(subtotalPaise, eta.roadDistanceKm, getPricingConfig(this.env));
 
       const recomputedFingerprint = computeCartFingerprint({
         userId,

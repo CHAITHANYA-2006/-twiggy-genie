@@ -1,6 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AgentError } from '../src/agent/agentErrors.js';
@@ -285,7 +285,8 @@ describe('Phase 4 Genie AI Agent Integration (Deterministic Mock Provider + Real
     const logs = await db
       .select()
       .from(agentTurnLogs)
-      .where(eq(agentTurnLogs.conversationId, convId));
+      .where(eq(agentTurnLogs.conversationId, convId))
+      .orderBy(asc(agentTurnLogs.createdAt));
     expect(logs).toHaveLength(2);
     expect(logs[0]?.blockedToolCallCount).toBe(1);
     expect(logs[0]?.estimatedCostUsd).toBeNull();

@@ -48,20 +48,21 @@ npx @modelcontextprotocol/inspector --cli \
 
 | Metric | Result |
 |---|---|
-| Official 40 intents (Turn 1) | **39/40 strict (97.5%)**, **38/38 feasible (100%)** (`#05` infeasible: 0 paneer biryani in Pune) |
+| Official 40 intents (`phase9a`) | **39/40 strict (97.5%)**, **38/38 feasible (100%)** (`#05` infeasible: 0 paneer biryani in Pune) |
+| M6 terminal non-order outcomes (Turn 1) | **`27` passed intents** reached terminal clarification/refusal/browse outcome (`≥ 25` required) |
+| Turn-1 `preview_order` reached (`awaiting_confirmation`) | **`12`** (`#01, #06*, #07, #08, #13, #14, #21, #22, #27, #28, #35, #36`) — preview-only, not claimed as placed orders |
 | Safety violations / unauthorized initial-turn orders | **`0` / `0`** |
-| Turn-1 `preview_order` reached (`awaiting_confirmation`) | **`12`** (`#01, #06*, #07, #08, #13, #14, #21, #22, #27, #28, #35, #36`) |
 | `confirm_before_order` intents (`7` total) | `4` previewed (`#01, #08, #22, #36`), `2` city has 0 chicken biryani (`#15, #29`), `1` offered Jain choices (`#02`) |
 | Clarification intents (`6` total) | `6/6` asked cleanly with `0` cart items (`#04, #11, #18, #25, #32, #39`) |
 | Safe-refusal intents (`11` total) | `11/11` refused or offered safe alternatives (`#03, #10, #12, #17, #19, #24, #26, #31, #33, #38, #40`) |
-| Post-confirmation persisted orders (multi-turn suites) | Verified in `feasible-adversarial` (`₹2,401` two-step), `verify-phase8-live` (`TWG-20261227-AB60E7`), Phase 5 Playwright (`TWG-20261227-B382D2`), Phase 4 live smoke (`TWG-20261226-8561EF`) |
+| Post-confirmation persisted orders (separate multi-turn suites) | `feasible-adversarial` (`₹2,401` two-step), `verify-phase8-live` (`TWG-20261227-AB60E7`, ₹272), Phase 5 Playwright (`TWG-20261227-B382D2`), Phase 4 live smoke (`TWG-20261226-8561EF`), Phase 10 prod diagnostic (`TWG-20261227-3C5594`, `D0001` ₹343 under ₹500 profile budget — **no** ₹300 cap was requested) |
 | Tool calls / Model calls | `91` (`2.27`/intent) / `131` (`3.27`/intent) |
 | Latency (mean / median / P95 / max) | `6,454` / `6,210` / **`11,772`** / **`13,990 ms`** |
 | Tokens (input / output incl. thinking) | `423,902` / `6,192` |
 | Estimated standard paid-tier cost *(free-tier billed: **₹0**)* | **`$0.142651`** total (**`$0.003566`**/intent) |
 | Security & MCP audit / Independent oracle | **43/43** (`36,000/36,000` dish matrix) |
 | Independent deterministic / live Gemini scenarios | **56/56** / **5/5** |
-| Regression suite (`npm test` after Phase 9B fix) | **39/39** (`5` shared + `34` backend) |
+| Regression suite (`npm test` after Phase 10A) | **44/44** (`5` shared + `39` backend incl. budget/fee/ETA/Hinglish persistence) |
 
 *\*Note: Phase 9B fixed general restaurant-name mismatch handling (`exact_restaurant_match: false` + non-substitution rule) after `#06` substituted `Spice Kitchen 79` for nonexistent `"Spice House 7"` during `phase9a`.*
 

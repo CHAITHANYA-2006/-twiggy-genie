@@ -82,15 +82,15 @@ export interface AgentServiceDependencies {
 }
 
 const KNOWN_ALLERGEN_WORDS: Array<{ pattern: RegExp; canonical: string }> = [
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+peanuts?\b/i, canonical: 'peanut' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+groundnuts?\b/i, canonical: 'peanut' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+dairy\b|\bdairy[- ]free\b/i, canonical: 'dairy' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+milk\b/i, canonical: 'dairy' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+gluten\b|\bgluten[- ]free\b/i, canonical: 'gluten' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+tree\s*nuts?\b|\bnut[- ]free\b/i, canonical: 'tree_nut' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+shellfish\b|\bno\s+prawns?\b|\bno\s+shrimp\b/i, canonical: 'shellfish' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+soy(?:a)?\b|\bsoy[- ]free\b/i, canonical: 'soy' },
-  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen)\s+eggs?\b|\begg[- ]free\b/i, canonical: 'egg' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+peanuts?\b|\bpeanuts?\s+(?:nahi|nahin|mat)\b/i, canonical: 'peanut' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+groundnuts?\b|\bgroundnuts?\s+(?:nahi|nahin|mat)\b/i, canonical: 'peanut' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+dairy\b|\bdairy[- ]free\b|\bdairy\s+(?:nahi|nahin|mat)\b/i, canonical: 'dairy' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+milk\b|\bmilk\s+(?:nahi|nahin|mat)\b/i, canonical: 'dairy' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+gluten\b|\bgluten[- ]free\b|\bgluten\s+(?:nahi|nahin|mat)\b/i, canonical: 'gluten' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+tree\s*nuts?\b|\bnut[- ]free\b|\btree\s*nuts?\s+(?:nahi|nahin|mat)\b/i, canonical: 'tree_nut' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+shellfish\b|\bno\s+prawns?\b|\bno\s+shrimp\b|\bshellfish\s+(?:nahi|nahin|mat)\b/i, canonical: 'shellfish' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+soy(?:a)?\b|\bsoy[- ]free\b|\bsoy(?:a)?\s+(?:nahi|nahin|mat)\b/i, canonical: 'soy' },
+  { pattern: /\b(?:no|without|avoid|allergic\s+to|allergen|bina)\s+eggs?\b|\begg[- ]free\b|\beggs?\s+(?:nahi|nahin|mat)\b/i, canonical: 'egg' },
 ];
 
 interface ExtractedConstraintDelta {
@@ -107,7 +107,7 @@ interface ExtractedConstraintDelta {
  * Deterministic extractor for hard constraints and explicit user-authorized updates
  * stated directly in the authenticated user message.
  */
-function extractHardConstraintDelta(message: string): ExtractedConstraintDelta {
+export function extractHardConstraintDelta(message: string): ExtractedConstraintDelta {
   const delta: ExtractedConstraintDelta = {
     extraAllergens: [],
     budgetExplicitlyChanged: false,
@@ -133,33 +133,47 @@ function extractHardConstraintDelta(message: string): ExtractedConstraintDelta {
     delta.strictDiet = 'eggetarian';
   }
 
-  // Budget extraction (explicit change phrases vs initial cap)
+  // Budget extraction (English + Hinglish explicit change phrases vs initial cap)
   const explicitBudgetMatch =
-    /\b(?:budget\s+(?:is\s+|to\s+)?|increase\s+(?:my\s+)?budget\s+to\s+|change\s+(?:my\s+)?budget\s+to\s+|raise\s+(?:my\s+)?budget\s+to\s+|up\s+to\s+now\s+|make\s+(?:the\s+)?budget\s+)₹?\s*(\d{2,6})\b/i.exec(
+    /\b(?:budget\s+(?:is\s+|to\s+|ab\s+)?|increase\s+(?:my\s+)?budget\s+to\s+|change\s+(?:my\s+)?budget\s+to\s+|raise\s+(?:my\s+)?budget\s+to\s+|up\s+to\s+now\s+|make\s+(?:the\s+)?budget\s+)₹?\s*(\d{2,6})\b/i.exec(
       message,
     );
   const capBudgetMatch =
     /\b(?:under|below|less\s+than|max(?:imum)?|within|up\s+to|budget(?:\s+of)?)\s*₹?\s*(\d{2,6})\b/i.exec(
       message,
     );
+  const hinglishBudgetMatch =
+    /₹?\s*(\d{2,6})\s*(?:rs\.?|rupees?|rupaye?)?\s*(?:ke\s+andar|se\s+kam|tak(?:\s+ka)?|mein)\b/i.exec(
+      message,
+    );
 
   if (explicitBudgetMatch?.[1]) {
     delta.budgetRupees = Number(explicitBudgetMatch[1]);
-    delta.budgetExplicitlyChanged = /\b(now|increase|change|raise|instead|actually|make)\b/i.test(
+    delta.budgetExplicitlyChanged = /\b(now|increase|change|raise|instead|actually|make|ab)\b/i.test(
       message,
     );
   } else if (capBudgetMatch?.[1]) {
     delta.budgetRupees = Number(capBudgetMatch[1]);
+  } else if (hinglishBudgetMatch?.[1]) {
+    // Avoid misreading "30 min mein" / "30 minutes ke andar" as a ₹30 budget.
+    const trailing = message.slice(hinglishBudgetMatch.index + hinglishBudgetMatch[0].length);
+    const fullMatch = hinglishBudgetMatch[0];
+    if (!/\b(min|mins|minutes?)\b/i.test(fullMatch) && !/^\s*(min|mins|minutes?)\b/i.test(trailing)) {
+      delta.budgetRupees = Number(hinglishBudgetMatch[1]);
+    }
   }
 
-  // ETA extraction (explicit change phrases vs initial cap)
+  // ETA extraction (English + Hinglish explicit change phrases vs initial cap)
   const etaMatch =
     /\b(?:within|under|in|max(?:imum)?|accept|wait|change\s+(?:eta|delivery\s+time)\s+to)\s+(\d{1,3})\s*(?:min|mins|minutes?)\b/i.exec(
       message,
     );
-  if (etaMatch?.[1]) {
-    delta.etaMinutes = Number(etaMatch[1]);
-    delta.etaExplicitlyChanged = /\b(now|accept|wait|instead|actually|increase|change|okay\s+with|ok\s+with|fine\s+with)\b/i.test(
+  const hinglishEtaMatch =
+    /\b(\d{1,3})\s*(?:min|mins|minutes?)\s*(?:ke\s+andar|mein|tak)\b/i.exec(message);
+  const matchedEta = etaMatch?.[1] ?? hinglishEtaMatch?.[1];
+  if (matchedEta) {
+    delta.etaMinutes = Number(matchedEta);
+    delta.etaExplicitlyChanged = /\b(now|accept|wait|instead|actually|increase|change|okay\s+with|ok\s+with|fine\s+with|ab)\b/i.test(
       message,
     );
   }

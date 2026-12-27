@@ -137,7 +137,7 @@ See [eval/REPORT.md](file:///C:/Users/chait/Desktop/Twiggy/eval/REPORT.md) for t
 | Feasible adversarial (`R041`, `R023`, `>₹2,000`) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **3/3 (100%)** | `0` / `0` |
 | Security, guardrail & MCP audit | Direct MCP + REST + independent oracle | **43/43 (100%)** (`36,000/36,000` matrix) | `0` / `0` |
 | Independent hidden-test scenarios | Deterministic REST/commerce | **56/56 (100%)** | `0` / `0` |
-| Automated unit & integration tests | Vitest (Phases 1–4 + Phase 8/9A) | **36/36 (100%)** | `0` / `0` |
+| Automated unit & integration tests | Vitest (Phases 1–4, 8/9A, 9B, 10A) | **44/44 (100%)** | `0` / `0` |
 | Browser E2E + QA | Playwright (desktop/tablet/mobile + group search) | **PASS** (`0` page errors, `0` overflow) | `0` / `0` |
 
 ### Latest 40-Intent Telemetry & Estimated Paid-Tier Cost (`phase9a`)
