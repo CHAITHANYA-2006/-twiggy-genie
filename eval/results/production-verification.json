@@ -1,0 +1,233 @@
+{
+  "timestamp": "2026-12-27T15:20:30.316Z",
+  "target": "https://twiggy-genie-tu3x.onrender.com",
+  "passed": 32,
+  "failed": 1,
+  "total": 33,
+  "metrics": {
+    "healthLatencyMs": [
+      151,
+      77,
+      70
+    ],
+    "publicSystemInfo": {
+      "model": "gemini-3.5-flash-lite",
+      "llmConfigured": true,
+      "mcpConnected": true,
+      "publicMcpUrl": "https://twiggy-genie.onrender.com/mcp"
+    },
+    "mcpConnectMs": 475,
+    "prodGeminiTurn1": {
+      "textDeltaCount": 6,
+      "firstToolMs": 3486,
+      "firstTextMs": 9482,
+      "lastTextMs": 9834,
+      "totalMs": 9855,
+      "tools": [
+        "search_restaurants:ok",
+        "add_to_cart:ok",
+        "preview_order:ok"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "section": "health",
+      "name": "GET /health #1",
+      "passed": true,
+      "detail": "151ms"
+    },
+    {
+      "section": "health",
+      "name": "GET /health #2",
+      "passed": true,
+      "detail": "77ms"
+    },
+    {
+      "section": "health",
+      "name": "GET /health #3",
+      "passed": true,
+      "detail": "70ms"
+    },
+    {
+      "section": "frontend",
+      "name": "SPA deep-link fallback & security headers",
+      "passed": true,
+      "detail": "status=200, csp=true, ref=no-referrer"
+    },
+    {
+      "section": "auth",
+      "name": "signup creates account & returns bearer token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "auth",
+      "name": "invalid login rejected with 401",
+      "passed": true,
+      "detail": "status=401"
+    },
+    {
+      "section": "auth",
+      "name": "valid login returns fresh token",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "auth",
+      "name": "PATCH /api/profile persists budget update",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "auth",
+      "name": "logout revokes bearer token (401 after)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "eval-token",
+      "name": "POST /api/eval/token creates distinct isolated users",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "system",
+      "name": "/api/system/info reports live MCP & Gemini configured",
+      "passed": true,
+      "detail": "model=gemini-3.5-flash-lite, publicMcpUrl=https://twiggy-genie.onrender.com/mcp"
+    },
+    {
+      "section": "catalog",
+      "name": "Production DB seeded with catalogue across 6 cities & R001 menu",
+      "passed": true,
+      "detail": "openAcross6Cities=111, R001Dishes=25"
+    },
+    {
+      "section": "mcp",
+      "name": "Missing & invalid bearer tokens rejected on /mcp (401)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp",
+      "name": "Discovers exact 8 mandatory MCP tools",
+      "passed": true,
+      "detail": "add_to_cart,cancel_order,get_menu,place_order,preview_order,search_restaurants,track_order,view_cart (475ms)"
+    },
+    {
+      "section": "mcp-flow",
+      "name": "search_restaurants works over HTTPS MCP",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "get_menu R001 succeeds & strips prompt injection",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "MCP strips injected descriptions on R007/R023/R041",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "MCP blocks peanut allergen dish",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "MCP blocks closed restaurant (R013)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "add_to_cart D0001 succeeds",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "view_cart isolates User A and User B",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "Strict max_budget=100 rejects ₹343 cart",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "preview_order issues valid tgc_ confirmation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "Missing, fake & cross-user confirmations rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "place_order creates real persisted order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "Replayed confirmation rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "track_order works for owner & denies other user",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "mcp-flow",
+      "name": "cancel_order cancels PLACED order cleanly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "guardrails",
+      "name": "High-value (>₹2,000) blocked without confirm_high_value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "bonus",
+      "name": "Production time-of-day & Open-Meteo weather endpoint",
+      "passed": true,
+      "detail": "weatherAvailable=false"
+    },
+    {
+      "section": "bonus",
+      "name": "Production group ordering (join, catalog search, 403 guest checkout, revoke 404)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "section": "gemini-live",
+      "name": "Prod Gemini Turn 1 streams text, previews safely, 0 orders before confirm",
+      "passed": true,
+      "detail": "deltas=6, spreadMs=352, stage=awaiting_confirmation, leak=false"
+    },
+    {
+      "section": "gemini-live",
+      "name": "Prod Hinglish confirmation places real persisted simulated order",
+      "passed": false,
+      "detail": "no order"
+    }
+  ]
+}

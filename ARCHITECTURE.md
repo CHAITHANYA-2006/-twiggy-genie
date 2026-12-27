@@ -1,6 +1,10 @@
 # Twiggy Genie — Architecture Documentation
 
-This document describes the **actual implemented architecture** of Twiggy Genie across Phases 1–7 (`packages/shared`, `apps/backend`, `apps/frontend`, `data/`, `eval/`).
+This document describes the **actual implemented and publicly deployed architecture** of Twiggy Genie across Phases 1–10 (`packages/shared`, `apps/backend`, `apps/frontend`, `data/`, `eval/`):
+
+- **Web App:** https://twiggy-genie-tu3x.onrender.com
+- **MCP Endpoint:** https://twiggy-genie-tu3x.onrender.com/mcp
+- **Source:** https://github.com/CHAITHANYA-2006/-twiggy-genie
 
 ---
 

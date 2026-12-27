@@ -5,10 +5,12 @@
 
 ---
 
-## 1. Deployment URLs (Fill After Account Sign-In & Deploy)
-- **Public GitHub Repository:** *(publish via `git remote add origin ... && git push -u origin main`)*
-- **Public Genie Web App:** *(Render Free HTTPS URL)*
-- **Public MCP Endpoint:** *(Render Free HTTPS URL + `/mcp`)*
+## 1. Verified Public Deployment URLs
+- **Public GitHub Repository:** https://github.com/CHAITHANYA-2006/-twiggy-genie
+- **Public Genie Web App:** https://twiggy-genie-tu3x.onrender.com
+- **Public MCP Endpoint:** https://twiggy-genie-tu3x.onrender.com/mcp
+- **Health Endpoint:** https://twiggy-genie-tu3x.onrender.com/health (`database: "connected"`, warm `67–77 ms`)
+- **Evaluation Token Endpoint:** `POST https://twiggy-genie-tu3x.onrender.com/api/eval/token`
 
 ---
 
@@ -32,11 +34,12 @@ npm.cmd run eval:independent              # 56/56 scenarios across all 6 cities/
 # 4. Live Gemini 40-intent benchmark (requires GEMINI_API_KEY in .env)
 npx.cmd tsx eval/run-official.ts --tag=phase9a --pace-ms=10000
 
-# 5. Live external MCP Inspector (against deployed HTTPS URL once live)
-npx @modelcontextprotocol/inspector \
+# 5. Live external MCP Inspector (verified against production HTTPS URL)
+npx @modelcontextprotocol/inspector --cli \
+  https://twiggy-genie-tu3x.onrender.com/mcp \
   --transport http \
-  --server-url https://<your-service>.onrender.com/mcp \
-  --header "Authorization: Bearer <tge_token>"
+  --header "Authorization: Bearer <tge_token>" \
+  --method tools/list
 ```
 
 ---

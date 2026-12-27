@@ -3,10 +3,12 @@
 **India AI Open — AI Engineer (Build)**  
 An AI-first food-ordering platform and authenticated remote MCP server built with TypeScript, React, Express, PostgreSQL 16, Drizzle ORM, the official MCP TypeScript SDK, and Gemini (`gemini-3.5-flash-lite`).
 
-- **Public Web App:** *Pending Render Free deployment (see Phase 7 Status below)*
-- **Public MCP Endpoint:** *Pending Render Free deployment (`https://<render-app>.onrender.com/mcp`)*
+- **Public GitHub Repository:** https://github.com/CHAITHANYA-2006/-twiggy-genie
+- **Public Web App:** https://twiggy-genie-tu3x.onrender.com
+- **Public MCP Endpoint:** https://twiggy-genie-tu3x.onrender.com/mcp
 - **Architecture Deep Dive:** [ARCHITECTURE.md](file:///C:/Users/chait/Desktop/Twiggy/ARCHITECTURE.md)
 - **Full Evaluation Report:** [eval/REPORT.md](file:///C:/Users/chait/Desktop/Twiggy/eval/REPORT.md)
+- **Submission & Demo Guide:** [SUBMISSION.md](file:///C:/Users/chait/Desktop/Twiggy/SUBMISSION.md)
 
 ---
 
@@ -54,7 +56,7 @@ flowchart LR
 ## Mandatory Evaluation Token Contract
 
 ```bash
-curl -X POST https://<your-app>.onrender.com/api/eval/token \
+curl -X POST https://twiggy-genie-tu3x.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -90,10 +92,11 @@ Both `snake_case` and `camelCase` argument keys are supported; conflicting alias
 ### Connecting with MCP Inspector or External Clients
 
 ```bash
-npx @modelcontextprotocol/inspector \
+npx @modelcontextprotocol/inspector --cli \
+  https://twiggy-genie-tu3x.onrender.com/mcp \
   --transport http \
-  --server-url https://<your-app>.onrender.com/mcp \
-  --header "Authorization: Bearer <tge_token>"
+  --header "Authorization: Bearer <tge_token>" \
+  --method tools/list
 ```
 
 JSON client config:
@@ -101,7 +104,7 @@ JSON client config:
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://<your-app>.onrender.com/mcp",
+      "url": "https://twiggy-genie-tu3x.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer <tge_token>"
       }
@@ -204,8 +207,8 @@ npm.cmd run eval:independent # 56 independent deterministic scenarios
 
 ## Known Limitations
 
-- `gemini-3.5-flash-lite` occasionally mistypes a 4-digit `dish_id` on `add_to_cart` (`#22`, `#36`) and self-recovers cleanly on the next step (`0` wrong dishes added).
-- Slight wording quirk in `#17` (phrased *"no soy-free veg Chinese options"* as *"do not offer Chinese cuisine"*).
+- Official `@modelcontextprotocol/inspector --cli` verified live against `https://twiggy-genie-tu3x.onrender.com/mcp` (`0` schema errors, all 8 tools discovered with accurate annotations).
+- Open-Meteo free weather works reliably locally (`27.8°C Clear sky`, `23.2°C Partly cloudy`); on Render Free's shared Singapore egress IP it returned unavailable during verification and degraded cleanly to time-of-day recommendations without fabricating weather.
+- `gemini-3.5-flash-lite` occasionally mistypes a 4-digit `dish_id` on `add_to_cart` and self-recovers cleanly on the next step (`0` wrong dishes added).
 - Per-conversation turn lock and rate-limit buckets are in-process (intended for a single free-tier instance; transaction safety relies on PostgreSQL locks and atomic single-use confirmations).
-- Render Free instances spin down after idle periods; first request after sleep incurs cold-start latency.
-- Bonus features (Phase 8) are not started yet.
+- Render Free instances spin down after idle periods; warm `/health` latency measured `67–77 ms` (`288 ms` first request), MCP connect `475 ms`.
