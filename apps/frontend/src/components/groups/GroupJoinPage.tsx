@@ -25,8 +25,17 @@ export function GroupJoinPage({ inviteToken }: GroupJoinPageProps) {
   const [participantToken, setParticipantToken] = React.useState<string | null>(null);
   const [group, setGroup] = React.useState<GroupOrderViewData | null>(null);
 
-  const [dishId, setDishId] = React.useState('');
-  const [qty, setQty] = React.useState(1);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [catalogDishes, setCatalogDishes] = React.useState<
+    Array<{
+      dishId: string;
+      dishName: string;
+      restaurantName: string;
+      priceRupees: number;
+      rating: number;
+    }>
+  >([]);
+  const [searching, setSearching] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -49,6 +58,12 @@ export function GroupJoinPage({ inviteToken }: GroupJoinPageProps) {
       });
       setParticipantToken(res.participantToken);
       setGroup(res.group);
+      // Remove the invite secret from the URL bar/history after joining.
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {
+        // Ignore history restrictions.
+      }
     } catch (err) {
       setError(
         err instanceof ApiClientError ? err.message : 'Unable to join this group order.',
@@ -58,21 +73,41 @@ export function GroupJoinPage({ inviteToken }: GroupJoinPageProps) {
     }
   };
 
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!group || !participantToken || !dishId.trim()) return;
+  React.useEffect(() => {
+    if (!group || !participantToken || group.status !== 'open') return;
+    let cancelled = false;
+    setSearching(true);
+    api
+      .searchGroupCatalog(group.id, searchQuery, participantToken)
+      .then((res) => {
+        if (!cancelled) setCatalogDishes(res.dishes.slice(0, 8));
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogDishes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSearching(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [group?.id, group?.status, group?.restaurantId, participantToken, searchQuery]);
+
+  const handleAddCatalogDish = async (dishId: string) => {
+    if (!group || !participantToken) return;
     setBusy(true);
     setError(null);
+    const existing = group.items.find(
+      (i) => i.participantId === group.myParticipantId && i.dishId === dishId,
+    );
     try {
       const updated = await api.setGroupItem(
         group.id,
-        dishId.trim().toUpperCase(),
-        qty,
+        dishId,
+        (existing?.quantity ?? 0) + 1,
         participantToken,
       );
       setGroup(updated);
-      setDishId('');
-      setQty(1);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to add item.');
     } finally {
@@ -196,35 +231,44 @@ export function GroupJoinPage({ inviteToken }: GroupJoinPageProps) {
             </div>
 
             {group.status === 'open' && (
-              <form onSubmit={handleAddItem} className="flex flex-wrap items-end gap-2">
-                <div className="flex-1 min-w-[140px]">
-                  <label htmlFor="guest-dish" className="mb-1 block text-[11px] font-medium text-stone-600">
-                    Dish ID (e.g. D0001)
-                  </label>
-                  <Input
-                    id="guest-dish"
-                    value={dishId}
-                    onChange={(e) => setDishId(e.target.value)}
-                    placeholder="D0001"
-                  />
-                </div>
-                <div className="w-20">
-                  <label htmlFor="guest-qty" className="mb-1 block text-[11px] font-medium text-stone-600">
-                    Qty
-                  </label>
-                  <Input
-                    id="guest-qty"
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={qty}
-                    onChange={(e) => setQty(Number(e.target.value) || 1)}
-                  />
-                </div>
-                <Button type="submit" size="sm" disabled={busy || !dishId.trim()}>
-                  Add
-                </Button>
-              </form>
+              <div className="space-y-2">
+                <label htmlFor="guest-search" className="block text-[11px] font-medium text-stone-600">
+                  Search dishes safe for your diet &amp; allergens
+                </label>
+                <Input
+                  id="guest-search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search dish or cuisine (e.g. dosa, paneer)…"
+                />
+                {searching ? (
+                  <p className="text-[11px] text-stone-400">Searching…</p>
+                ) : catalogDishes.length > 0 ? (
+                  <div className="max-h-48 divide-y divide-stone-100 overflow-y-auto rounded-lg border border-stone-200 bg-white">
+                    {catalogDishes.map((d) => (
+                      <div key={d.dishId} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-stone-900">{d.dishName}</p>
+                          <p className="truncate text-[11px] text-stone-500">
+                            {d.restaurantName} · {formatInr(d.priceRupees)} · ★{d.rating}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => void handleAddCatalogDish(d.dishId)}
+                          className="h-7 shrink-0"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-stone-400">No matching eligible dishes.</p>
+                )}
+              </div>
             )}
 
             <div className="divide-y divide-stone-100 rounded-lg border border-stone-200">

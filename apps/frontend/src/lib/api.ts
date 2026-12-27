@@ -401,10 +401,45 @@ export const api = {
       body: JSON.stringify({ dishId, quantity }),
     });
   },
-  checkoutGroupToCart(groupId: string, expectedVersion?: number) {
+  checkoutGroupToCart(
+    groupId: string,
+    expectedVersion?: number,
+    replacePersonalCart = false,
+  ) {
     return requestJson<{ group: GroupOrderViewData; cart: CartView }>(
       `/api/groups/${groupId}/checkout-to-cart`,
-      { method: 'POST', body: JSON.stringify({ expectedVersion }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({ expectedVersion, replacePersonalCart }),
+      },
+    );
+  },
+  searchGroupCatalog(groupId: string, q: string, participantToken?: string) {
+    const headers: Record<string, string> = {};
+    if (participantToken) headers['X-Group-Participant-Token'] = participantToken;
+    const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    return requestJson<{
+      restaurantLocked: boolean;
+      restaurantId: string | null;
+      dishes: Array<{
+        dishId: string;
+        dishName: string;
+        restaurantId: string;
+        restaurantName: string;
+        cuisine: string;
+        priceRupees: number;
+        vegType: string;
+        jainFriendly: boolean;
+        spiceLevel: number;
+        allergens: string[];
+        rating: number;
+      }>;
+    }>(`/api/groups/${groupId}/catalog${qs}`, { headers });
+  },
+  revokeGroupInvite(groupId: string) {
+    return requestJson<{ group: GroupOrderViewData; inviteToken: string }>(
+      `/api/groups/${groupId}/revoke-invite`,
+      { method: 'POST' },
     );
   },
   cancelGroup(groupId: string) {

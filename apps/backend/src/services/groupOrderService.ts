@@ -23,6 +23,7 @@ import { invalidateUserConfirmations } from './confirmationService.js';
 import {
   assertDishSafe,
   assertRestaurantOpen,
+  evaluateDishSafety,
   mergeEffectiveAllergens,
   pickStricterDiet,
 } from './guardrailService.js';
@@ -484,14 +485,166 @@ export class GroupOrderService {
     return this.buildView(updated!, null, true);
   }
 
+  async revokeInviteLink(
+    ownerUserId: string,
+    groupId: string,
+  ): Promise<{ group: GroupOrderView; inviteToken: string }> {
+    const [group] = await this.db
+      .select()
+      .from(groupOrders)
+      .where(eq(groupOrders.id, groupId))
+      .limit(1);
+    if (!group) throw AppError.notFound('Group order not found');
+    if (group.ownerUserId !== ownerUserId) {
+      throw AppError.forbidden('Only the group order owner can revoke the invite link');
+    }
+    if (group.status !== 'open') {
+      throw AppError.conflict('Cannot rotate invite link for a closed group order');
+    }
+    const freshInvite = generateInviteToken();
+    const [updated] = await this.db
+      .update(groupOrders)
+      .set({
+        inviteTokenHash: freshInvite.hash,
+        updatedAt: new Date(),
+      })
+      .where(eq(groupOrders.id, group.id))
+      .returning();
+    const [ownerPart] = await this.db
+      .select({ id: groupOrderParticipants.id })
+      .from(groupOrderParticipants)
+      .where(
+        and(
+          eq(groupOrderParticipants.groupOrderId, group.id),
+          eq(groupOrderParticipants.isOwner, true),
+        ),
+      )
+      .limit(1);
+    return {
+      group: await this.buildView(updated!, ownerPart?.id ?? null, true),
+      inviteToken: freshInvite.raw,
+    };
+  }
+
+  /**
+   * Real catalogue dish search scoped to the group's locked restaurant (or open
+   * restaurants in the owner's city) and filtered strictly by the caller's own
+   * diet and allergen exclusions. Never exposes private owner profile data.
+   */
+  async searchGroupCatalog(
+    groupId: string,
+    ownerUserId: string | null,
+    participantToken: string | null,
+    query: string,
+    limit = 20,
+  ): Promise<{
+    restaurantLocked: boolean;
+    restaurantId: string | null;
+    dishes: Array<{
+      dishId: string;
+      dishName: string;
+      restaurantId: string;
+      restaurantName: string;
+      cuisine: string;
+      priceRupees: number;
+      vegType: string;
+      jainFriendly: boolean;
+      spiceLevel: number;
+      allergens: string[];
+      rating: number;
+    }>;
+  }> {
+    const ctx = await this.resolveCaller(groupId, ownerUserId, participantToken);
+    const [ownerProfile] = await this.db
+      .select({ city: profiles.city })
+      .from(profiles)
+      .where(eq(profiles.userId, ctx.group.ownerUserId))
+      .limit(1);
+
+    const openRests = ctx.group.restaurantId
+      ? await this.db
+          .select()
+          .from(restaurants)
+          .where(and(eq(restaurants.id, ctx.group.restaurantId), eq(restaurants.isOpen, true)))
+      : await this.db
+          .select()
+          .from(restaurants)
+          .where(
+            and(
+              eq(restaurants.city, ownerProfile?.city ?? 'Bengaluru'),
+              eq(restaurants.isOpen, true),
+            ),
+          );
+
+    if (openRests.length === 0) {
+      return {
+        restaurantLocked: Boolean(ctx.group.restaurantId),
+        restaurantId: ctx.group.restaurantId,
+        dishes: [],
+      };
+    }
+
+    const restIds = openRests.map((r) => r.id);
+    const restMap = new Map(openRests.map((r) => [r.id, r]));
+    const candidateDishes = await this.db
+      .select()
+      .from(dishes)
+      .where(inArray(dishes.restaurantId, restIds));
+
+    const normQ = query.trim().toLowerCase();
+    const safety = {
+      diet: ctx.participant.diet,
+      allergens: ctx.participant.allergens,
+    };
+
+    const matches = candidateDishes
+      .filter((d) => evaluateDishSafety(d, safety).eligible)
+      .filter((d) => {
+        if (!normQ) return true;
+        const rest = restMap.get(d.restaurantId);
+        return (
+          d.name.toLowerCase().includes(normQ) ||
+          d.id.toLowerCase().includes(normQ) ||
+          (rest?.name.toLowerCase().includes(normQ) ?? false) ||
+          (rest?.cuisine.toLowerCase().includes(normQ) ?? false)
+        );
+      })
+      .sort((a, b) => b.rating - a.rating || a.pricePaise - b.pricePaise)
+      .slice(0, Math.max(1, Math.min(40, limit)))
+      .map((d) => {
+        const rest = restMap.get(d.restaurantId)!;
+        return {
+          dishId: d.id,
+          dishName: d.name,
+          restaurantId: rest.id,
+          restaurantName: rest.name,
+          cuisine: rest.cuisine,
+          priceRupees: paiseToRupees(d.pricePaise),
+          vegType: d.vegType,
+          jainFriendly: d.jainFriendly,
+          spiceLevel: d.spiceLevel,
+          allergens: d.allergens,
+          rating: d.rating,
+        };
+      });
+
+    return {
+      restaurantLocked: Boolean(ctx.group.restaurantId),
+      restaurantId: ctx.group.restaurantId,
+      dishes: matches,
+    };
+  }
+
   /**
    * Owner-ONLY: aggregates all group items into the owner's real Twiggy cart so the
    * owner completes standard preview_order + explicit confirmation (incl. >₹2,000 approval!).
+   * Prevents silently overwriting a non-empty personal cart unless `replacePersonalCart: true`.
    */
   async checkoutGroupToOwnerCart(
     ownerUserId: string,
     groupId: string,
     expectedGroupVersion?: number,
+    replacePersonalCart = false,
   ): Promise<{ group: GroupOrderView; cart: CartView }> {
     const [group] = await this.db
       .select()
@@ -523,10 +676,16 @@ export class GroupOrderService {
         .limit(1);
       if (!profile) throw AppError.notFound('Owner profile not found');
 
-      const gItems = await tx
-        .select()
-        .from(groupOrderItems)
-        .where(eq(groupOrderItems.groupOrderId, locked.id));
+      const [participants, gItems] = await Promise.all([
+        tx
+          .select()
+          .from(groupOrderParticipants)
+          .where(eq(groupOrderParticipants.groupOrderId, locked.id)),
+        tx
+          .select()
+          .from(groupOrderItems)
+          .where(eq(groupOrderItems.groupOrderId, locked.id)),
+      ]);
       if (gItems.length === 0) {
         throw AppError.badRequest('Group order has no items yet');
       }
@@ -549,14 +708,32 @@ export class GroupOrderService {
 
       // Aggregate quantities by dishId & revalidate every item under owner safety profile.
       const qtyByDish = new Map<string, number>();
+      const allergensPresentInGroupItems = new Set<string>();
       for (const item of gItems) {
         const d = dishMap.get(item.dishId);
         if (!d) throw AppError.notFound(`Dish "${item.dishId}" not found`);
         assertDishSafe(d, { diet: profile.diet, allergens: profile.allergens });
-        qtyByDish.set(item.dishId, (qtyByDish.get(item.dishId) ?? 0) + item.quantity);
+        for (const al of d.allergens) allergensPresentInGroupItems.add(al);
+        const nextQty = (qtyByDish.get(item.dishId) ?? 0) + item.quantity;
+        if (nextQty > 50) {
+          throw AppError.invalidQuantity(
+            `Combined quantity for "${d.name}" (${nextQty}) exceeds the maximum limit of 50`,
+          );
+        }
+        qtyByDish.set(item.dishId, nextQty);
       }
 
-      // Replace owner's active cart atomically & invalidate stale confirmations.
+      // Preserve participant allergen exclusions that are satisfied across all group items
+      // so subsequent owner cart edits cannot accidentally violate them.
+      const combinedGroupAllergens = mergeEffectiveAllergens(
+        participants.flatMap((p) => p.allergens),
+        [],
+      );
+      const preservedExtraAllergens = combinedGroupAllergens.filter(
+        (al) => !allergensPresentInGroupItems.has(al),
+      );
+
+      // Lock owner cart and refuse to silently wipe an existing non-empty personal cart.
       const [cart] = await tx
         .select()
         .from(carts)
@@ -566,13 +743,25 @@ export class GroupOrderService {
         throw AppError.notFound('Owner cart not initialized');
       }
 
+      const existingPersonalItems = await tx
+        .select({ id: cartItems.id })
+        .from(cartItems)
+        .where(eq(cartItems.cartId, cart.id))
+        .limit(1);
+
+      if (existingPersonalItems.length > 0 && !replacePersonalCart) {
+        throw AppError.conflict(
+          'Your personal cart already has items. Confirm replacePersonalCart=true to replace it with this group order.',
+        );
+      }
+
       await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
       for (const [dishId, quantity] of qtyByDish.entries()) {
         const d = dishMap.get(dishId)!;
         await tx.insert(cartItems).values({
           cartId: cart.id,
           dishId,
-          quantity: Math.min(50, quantity),
+          quantity,
           unitPricePaise: d.pricePaise,
         });
       }
@@ -580,6 +769,10 @@ export class GroupOrderService {
         .update(carts)
         .set({
           restaurantId: rest.id,
+          activeConstraints:
+            preservedExtraAllergens.length > 0
+              ? { extraAllergens: preservedExtraAllergens }
+              : null,
           version: sql`${carts.version} + 1`,
           updatedAt: new Date(),
         })

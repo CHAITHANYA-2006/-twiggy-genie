@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-27T06:11:53.407Z",
+  "timestamp": "2026-12-27T14:20:59.711Z",
   "total": 56,
   "passed": 56,
   "failed": 0,
@@ -229,51 +229,51 @@
         "dairy"
       ],
       "passed": true,
-      "detail": "dish=D0574"
+      "detail": "dish=D1319"
     },
     {
       "id": "IND-26",
       "category": "allergen-exclusion",
-      "city": "Bengaluru",
+      "city": "Pune",
       "diet": "nonveg",
       "allergens": [
         "egg"
       ],
       "passed": true,
-      "detail": "dish=D0159"
+      "detail": "dish=D1320"
     },
     {
       "id": "IND-27",
       "category": "allergen-exclusion",
-      "city": "Chennai",
+      "city": "Pune",
       "diet": "nonveg",
       "allergens": [
         "gluten"
       ],
       "passed": true,
-      "detail": "dish=D1037"
+      "detail": "dish=D1318"
     },
     {
       "id": "IND-28",
       "category": "allergen-exclusion",
-      "city": "Bengaluru",
+      "city": "Pune",
       "diet": "nonveg",
       "allergens": [
         "peanut"
       ],
       "passed": true,
-      "detail": "dish=D0906"
+      "detail": "dish=D1317"
     },
     {
       "id": "IND-29",
       "category": "allergen-exclusion",
-      "city": "Delhi",
+      "city": "Mumbai",
       "diet": "nonveg",
       "allergens": [
         "shellfish"
       ],
       "passed": true,
-      "detail": "dish=D2466"
+      "detail": "dish=D1376"
     },
     {
       "id": "IND-30",
@@ -284,18 +284,18 @@
         "soy"
       ],
       "passed": true,
-      "detail": "dish=D0865"
+      "detail": "dish=D1451"
     },
     {
       "id": "IND-31",
       "category": "allergen-exclusion",
-      "city": "Pune",
+      "city": "Chennai",
       "diet": "nonveg",
       "allergens": [
         "tree_nut"
       ],
       "passed": true,
-      "detail": "dish=D0574"
+      "detail": "dish=D1331"
     },
     {
       "id": "IND-32",

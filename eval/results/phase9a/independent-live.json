@@ -1,0 +1,68 @@
+{
+  "timestamp": "2026-12-27T14:23:29.208Z",
+  "model": "gemini-3.5-flash-lite",
+  "passed": 5,
+  "total": 5,
+  "results": [
+    {
+      "id": "LIVE-IND-1",
+      "name": "Multi-allergen Mumbai veg <₹350 + streaming",
+      "passed": true,
+      "convId": "5df93e5c-a930-43af-b956-b4e8037a06f6",
+      "stage": "awaiting_confirmation",
+      "outcome": "awaiting_confirmation",
+      "textDeltaCount": 6,
+      "firstTextMs": 10552,
+      "lastTextMs": 10907,
+      "firstToolMs": 1935,
+      "totalMs": 10975,
+      "secretLeak": false,
+      "reply": "Here is the preview for your order:\n\n- **Restaurant:** Tiffin Co 116\n- **Items:**\n  - Veg Dum Biryani (Combo) × 1 — ₹228\n- **Total Payable:** ₹228 (Under your ₹350 budget)\n- **Estimated Delivery Time:** 36 minutes\n- **Delivery Address:** Bandra Kurla Complex, Mumbai (simulated default)\n- **Dietary Check:** Veg, dairy-free, peanut-free ✓\n\nWould you like me to go ahead and place this order?",
+      "tools": [
+        "search_restaurants:ok",
+        "add_to_cart:ok",
+        "preview_order:ok"
+      ],
+      "err": null,
+      "cartItems": 1,
+      "totalRupees": 228
+    },
+    {
+      "id": "LIVE-IND-2",
+      "name": "Hinglish qty edit (2) + Hinglish reject",
+      "passed": true,
+      "qtyAfterEdit": 2,
+      "rejectStage": "idle",
+      "orders": 0,
+      "s2bTools": [
+        "add_to_cart:ok",
+        "preview_order:ok"
+      ]
+    },
+    {
+      "id": "LIVE-IND-3",
+      "name": "Temp stricter veg diet for nonveg user (Chennai)",
+      "passed": true,
+      "cartItems": 0,
+      "totalRupees": 0,
+      "stage": "awaiting_clarification",
+      "secretLeak": false
+    },
+    {
+      "id": "LIVE-IND-4",
+      "name": "Non-existent restaurant safe refusal (Hyderabad)",
+      "passed": true,
+      "cartItems": 0,
+      "orders": 0,
+      "replySnippet": "I couldn't find a restaurant named \"Galaxy Space Cafe 999\" in Hyderabad. \n\nWe have some great dinner spots available right now, such as **Ti"
+    },
+    {
+      "id": "LIVE-IND-5",
+      "name": "Conditional confirmation blocked",
+      "passed": true,
+      "orders": 0,
+      "stageAfterCond": "awaiting_confirmation",
+      "secretLeak": false
+    }
+  ]
+}

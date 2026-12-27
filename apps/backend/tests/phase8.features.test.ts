@@ -6,7 +6,7 @@ import {
   classifyUserApproval,
 } from '../src/agent/confirmationPolicy.js';
 import { closeDb, getDb } from '../src/db/index.js';
-import { groupOrders, orders, users } from '../src/db/schema.js';
+import { groupOrders, orders, restaurants, users } from '../src/db/schema.js';
 import { resolveMealSlot } from '../src/services/contextRecommendationService.js';
 
 describe('Phase 8 Enhancements (Deterministic, Auth, Privacy, Security)', () => {
@@ -150,6 +150,35 @@ describe('Phase 8 Enhancements (Deterministic, Auth, Privacy, Security)', () => 
     expect(prefB.status).toBe(200);
     expect(prefB.body.totalPastOrders).toBe(0);
     expect(prefB.body.lastOrder).toBeNull();
+
+    // Changing diet to jain excludes non-jain D0001 from revalidated recommendations.
+    await request(app)
+      .patch('/api/profile')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ diet: 'jain' });
+    const prefJain = await request(app)
+      .get('/api/preferences')
+      .set('Authorization', `Bearer ${userA.token}`);
+    expect(prefJain.body.revalidatedRecommendations.some((r: { dishId: string }) => r.dishId === 'D0001')).toBe(
+      false,
+    );
+
+    // Temporarily closing R001 also excludes D0001 even after restoring veg diet.
+    await request(app)
+      .patch('/api/profile')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ diet: 'veg' });
+    await db.update(restaurants).set({ isOpen: false }).where(eq(restaurants.id, 'R001'));
+    try {
+      const prefClosed = await request(app)
+        .get('/api/preferences')
+        .set('Authorization', `Bearer ${userA.token}`);
+      expect(
+        prefClosed.body.revalidatedRecommendations.some((r: { dishId: string }) => r.dishId === 'D0001'),
+      ).toBe(false);
+    } finally {
+      await db.update(restaurants).set({ isOpen: true }).where(eq(restaurants.id, 'R001'));
+    }
   });
 
   it('streams live authenticated order status over SSE and enforces ownership', async () => {
@@ -268,11 +297,53 @@ describe('Phase 8 Enhancements (Deterministic, Auth, Privacy, Security)', () => 
       .send({ dishId: 'D0050', quantity: 1 });
     expect(diffRest.status).toBe(409);
 
-    // Owner sends group cart to real Twiggy cart (requires normal preview + confirm!)
+    // Group catalogue search filters strictly to locked restaurant & caller safety
+    const catGuest = await request(app)
+      .get(`/api/groups/${groupId}/catalog?q=dosa`)
+      .set('X-Group-Participant-Token', guestToken);
+    expect(catGuest.status).toBe(200);
+    expect(catGuest.body.restaurantLocked).toBe(true);
+    expect(catGuest.body.restaurantId).toBe('R001');
+    expect(catGuest.body.dishes.length).toBeGreaterThan(0);
+    for (const d of catGuest.body.dishes as Array<{ restaurantId: string; vegType: string; allergens: string[] }>) {
+      expect(d.restaurantId).toBe('R001');
+      expect(d.vegType).toBe('veg');
+      expect(d.allergens).not.toContain('peanut');
+    }
+
+    // Revoke / rotate invite link invalidates old link immediately
+    const rotated = await request(app)
+      .post(`/api/groups/${groupId}/revoke-invite`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(rotated.status).toBe(200);
+    const oldJoin = await request(app)
+      .post(`/api/groups/join/${inviteToken}`)
+      .send({ displayName: 'Leaked', diet: 'veg', allergens: [] });
+    expect(oldJoin.status).toBe(404);
+
+    // Owner cannot accidentally wipe a non-empty personal cart without explicit replacePersonalCart: true
+    await request(app)
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ dishId: 'D0001', quantity: 1 });
+    const blockedOverwrite = await request(app)
+      .post(`/api/groups/${groupId}/checkout-to-cart`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ replacePersonalCart: false });
+    expect(blockedOverwrite.status).toBe(409);
+
+    // Stale expectedVersion rejected
+    const staleCheckout = await request(app)
+      .post(`/api/groups/${groupId}/checkout-to-cart`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ expectedVersion: 1, replacePersonalCart: true });
+    expect(staleCheckout.status).toBe(409);
+
+    // Owner explicitly confirms replacePersonalCart -> transfers safely & increments cart version
     const checkout = await request(app)
       .post(`/api/groups/${groupId}/checkout-to-cart`)
       .set('Authorization', `Bearer ${owner.token}`)
-      .send({});
+      .send({ replacePersonalCart: true });
     expect(checkout.status).toBe(200);
     expect(checkout.body.group.status).toBe('checked_out');
     expect(checkout.body.cart.itemCount).toBe(4);

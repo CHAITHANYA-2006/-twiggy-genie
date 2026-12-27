@@ -32,8 +32,19 @@ export function GroupOrderView({
   const [copied, setCopied] = React.useState(false);
 
   const [newTitle, setNewTitle] = React.useState('Team Lunch');
-  const [dishIdInput, setDishIdInput] = React.useState('');
-  const [qtyInput, setQtyInput] = React.useState(1);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [catalogDishes, setCatalogDishes] = React.useState<
+    Array<{
+      dishId: string;
+      dishName: string;
+      restaurantName: string;
+      priceRupees: number;
+      vegType: string;
+      allergens: string[];
+      rating: number;
+    }>
+  >([]);
+  const [searching, setSearching] = React.useState(false);
 
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
@@ -79,22 +90,63 @@ export function GroupOrderView({
     }
   };
 
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selected || !dishIdInput.trim()) return;
+  const loadCatalog = React.useCallback(async (groupId: string, q: string) => {
+    setSearching(true);
+    try {
+      const res = await api.searchGroupCatalog(groupId, q);
+      setCatalogDishes(res.dishes.slice(0, 8));
+    } catch {
+      setCatalogDishes([]);
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (selected?.status === 'open') {
+      void loadCatalog(selected.id, searchQuery);
+    } else {
+      setCatalogDishes([]);
+    }
+  }, [selected?.id, selected?.status, selected?.restaurantId, searchQuery, loadCatalog]);
+
+  const handleAddCatalogDish = async (dishId: string) => {
+    if (!selected) return;
     setBusy(true);
     setError(null);
+    const existing = selected.items.find(
+      (i) => i.participantId === selected.myParticipantId && i.dishId === dishId,
+    );
     try {
       const updated = await api.setGroupItem(
         selected.id,
-        dishIdInput.trim().toUpperCase(),
-        qtyInput,
+        dishId,
+        (existing?.quantity ?? 0) + 1,
       );
       setSelected(updated);
-      setDishIdInput('');
-      setQtyInput(1);
+      setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to add dish.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevokeInvite = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.revokeGroupInvite(selected.id);
+      setSelected(res.group);
+      setGroups((prev) => prev.map((g) => (g.id === res.group.id ? res.group : g)));
+      setInviteLink(
+        `${window.location.origin}/?groupInvite=${encodeURIComponent(res.inviteToken)}`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : 'Unable to rotate invite link.',
+      );
     } finally {
       setBusy(false);
     }
@@ -107,6 +159,7 @@ export function GroupOrderView({
     try {
       const updated = await api.setGroupItem(selected.id, dishId, 0);
       setSelected(updated);
+      setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to remove dish.');
     } finally {
@@ -119,12 +172,42 @@ export function GroupOrderView({
     setBusy(true);
     setError(null);
     try {
-      const res = await api.checkoutGroupToCart(selected.id, selected.version);
+      const res = await api.checkoutGroupToCart(selected.id, selected.version, false);
       setSelected(res.group);
+      setGroups((prev) => prev.map((g) => (g.id === res.group.id ? res.group : g)));
       await onSentToCart();
       onRequestPreview();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to send group order to cart.');
+      if (
+        err instanceof ApiClientError &&
+        err.status === 409 &&
+        /personal cart already has items/i.test(err.message)
+      ) {
+        const ok = window.confirm(
+          'Your personal cart already has items. Replace it with this group order?',
+        );
+        if (ok) {
+          try {
+            const res = await api.checkoutGroupToCart(selected.id, selected.version, true);
+            setSelected(res.group);
+            setGroups((prev) => prev.map((g) => (g.id === res.group.id ? res.group : g)));
+            await onSentToCart();
+            onRequestPreview();
+          } catch (inner) {
+            setError(
+              inner instanceof ApiClientError
+                ? inner.message
+                : 'Unable to send group order to cart.',
+            );
+          }
+        }
+      } else {
+        setError(
+          err instanceof ApiClientError
+            ? err.message
+            : 'Unable to send group order to cart.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -137,6 +220,7 @@ export function GroupOrderView({
     try {
       const updated = await api.cancelGroup(selected.id);
       setSelected(updated);
+      setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to cancel group order.');
     } finally {
@@ -279,35 +363,57 @@ export function GroupOrderView({
                 </div>
 
                 {selected.status === 'open' && (
-                  <form onSubmit={handleAddItem} className="flex flex-wrap items-end gap-2">
-                    <div className="flex-1 min-w-[120px]">
-                      <label className="mb-1 block text-[11px] font-medium text-stone-600" htmlFor="grp-dish">
-                        Add dish ID (e.g. D0001)
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-medium text-stone-600" htmlFor="grp-search">
+                        Search eligible dishes {selected.restaurantName ? `at ${selected.restaurantName}` : ''}
                       </label>
-                      <Input
-                        id="grp-dish"
-                        value={dishIdInput}
-                        onChange={(e) => setDishIdInput(e.target.value)}
-                        placeholder="D0001"
-                      />
+                      {selected.isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeInvite()}
+                          disabled={busy}
+                          className="text-[11px] font-medium text-orange-700 hover:underline cursor-pointer"
+                        >
+                          Rotate invite link
+                        </button>
+                      )}
                     </div>
-                    <div className="w-20">
-                      <label className="mb-1 block text-[11px] font-medium text-stone-600" htmlFor="grp-qty">
-                        Qty
-                      </label>
-                      <Input
-                        id="grp-qty"
-                        type="number"
-                        min={1}
-                        max={50}
-                        value={qtyInput}
-                        onChange={(e) => setQtyInput(Number(e.target.value) || 1)}
-                      />
-                    </div>
-                    <Button type="submit" size="sm" disabled={busy || !dishIdInput.trim()}>
-                      Add
-                    </Button>
-                  </form>
+                    <Input
+                      id="grp-search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search dish, cuisine, or restaurant (e.g. dosa, biryani)…"
+                    />
+                    {searching ? (
+                      <p className="text-[11px] text-stone-400">Searching…</p>
+                    ) : catalogDishes.length > 0 ? (
+                      <div className="max-h-48 divide-y divide-stone-100 overflow-y-auto rounded-lg border border-stone-200 bg-white">
+                        {catalogDishes.map((d) => (
+                          <div key={d.dishId} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-stone-900">{d.dishName}</p>
+                              <p className="truncate text-[11px] text-stone-500">
+                                {d.restaurantName} · {formatInr(d.priceRupees)} · ★{d.rating}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => void handleAddCatalogDish(d.dishId)}
+                              className="h-7 shrink-0"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-stone-400">No matching eligible dishes.</p>
+                    )}
+                  </div>
                 )}
 
                 <div className="divide-y divide-stone-100 rounded-lg border border-stone-200">

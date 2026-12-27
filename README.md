@@ -126,24 +126,25 @@ JSON client config:
 
 See [eval/REPORT.md](file:///C:/Users/chait/Desktop/Twiggy/eval/REPORT.md) for the complete analysis.
 
-| Suite | Test Kind | Result | Violations / Unauthorized Orders |
+| Verification Suite | Test Kind | Result | Violations / Unauthorized Orders |
 |---|---|---|---:|
-| Official 40 intents (`baseline`) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **39/40 strict (97.5%)**, **38/38 feasible (100%)** | `0` / `0` |
-| Targeted regression (`final`, 8 intents) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **8/8 (100%)** | `0` / `0` |
+| Official 40 intents (`phase9a`, latest) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **39/40 strict (97.5%)**, **38/38 feasible (100%)** | `0` / `0` |
+| Official 40 intents (`baseline`, Phase 6) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **39/40 strict (97.5%)**, **38/38 feasible (100%)** | `0` / `0` |
+| Independent live scenarios (Phase 9A) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **5/5 (100%)** | `0` / `0` |
 | Feasible adversarial (`R041`, `R023`, `>₹2,000`) | Live `gemini-3.5-flash-lite` + `/mcp` + PG | **3/3 (100%)** | `0` / `0` |
 | Security, guardrail & MCP audit | Direct MCP + REST + independent oracle | **43/43 (100%)** (`36,000/36,000` matrix) | `0` / `0` |
 | Independent hidden-test scenarios | Deterministic REST/commerce | **56/56 (100%)** | `0` / `0` |
-| Automated unit & integration tests | Vitest (Phase 4 mock LLM + real `/mcp`) | **31/31 (100%)** | `0` / `0` |
-| Browser E2E + QA | Playwright (13 live Gemini + 11 QA) | **24/24 (100%)** | `0` / `0` |
+| Automated unit & integration tests | Vitest (Phases 1–4 + Phase 8/9A) | **36/36 (100%)** | `0` / `0` |
+| Browser E2E + QA | Playwright (desktop/tablet/mobile + group search) | **PASS** (`0` page errors, `0` overflow) | `0` / `0` |
 
-### Official 40-Intent Baseline Telemetry & Estimated Paid-Tier Cost
-- **Tool calls:** `100` (`2.50` avg/intent), `0` blocked by policy gate
-- **Model calls:** `140` (`3.50` avg/intent)
-- **Latency:** mean **`6,086 ms`**, median **`5,632 ms`**, P95 **`14,452 ms`**, max **`15,757 ms`**
-- **Tokens:** **`405,240` input** / **`6,797` output** (incl. thinking tokens)
+### Latest 40-Intent Telemetry & Estimated Paid-Tier Cost (`phase9a`)
+- **Tool calls:** `91` (`2.27` avg/intent), `0` blocked by policy gate
+- **Model calls:** `131` (`3.27` avg/intent)
+- **Latency:** mean **`6,454 ms`**, median **`6,210 ms`**, P95 **`11,772 ms`**, max **`13,990 ms`**
+- **Tokens:** **`423,902` input** / **`6,192` output** (incl. thinking tokens)
 - **Estimated standard paid-tier cost** *(verified rates from [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite): `$0.30/1M` input, `$2.50/1M` output)*:
-  - Entire 40-intent evaluation: **~$0.13856** (`$0.138565`)
-  - Average per intent: **~$0.00346** (`$0.003464`)
+  - Entire 40-intent evaluation: **~$0.14265** (`$0.142651`)
+  - Average per intent: **~$0.00357** (`$0.003566`)
   - *Note: Actual billed cost during development/evaluation on the Gemini free tier is **₹0**.*
 
 Dataset anomalies preserved verbatim:

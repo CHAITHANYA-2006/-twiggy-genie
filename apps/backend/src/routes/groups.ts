@@ -26,6 +26,7 @@ const itemSchema = z.object({
 
 const checkoutSchema = z.object({
   expectedVersion: z.number().int().min(1).optional(),
+  replacePersonalCart: z.boolean().optional(),
 });
 
 const UUID_REGEX =
@@ -137,6 +138,40 @@ export function createGroupsRouter(options: GroupsRouterOptions): Router {
     }
   });
 
+  // Real catalogue dish search scoped to group restaurant & caller diet/allergens.
+  router.get('/:groupId/catalog', async (req, res, next) => {
+    try {
+      const groupId = String(req.params.groupId ?? '').trim();
+      if (!UUID_REGEX.test(groupId)) throw AppError.notFound('Group order not found');
+      const userId = await tryGetUserId(req);
+      const partToken = getParticipantToken(req);
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      const result = await options.groupOrderService.searchGroupCatalog(
+        groupId,
+        userId,
+        partToken,
+        q,
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Owner-ONLY: rotate invite link to immediately invalidate a leaked invitation URL.
+  router.post('/:groupId/revoke-invite', async (req, res, next) => {
+    try {
+      const groupId = String(req.params.groupId ?? '').trim();
+      if (!UUID_REGEX.test(groupId)) throw AppError.notFound('Group order not found');
+      const userId = await tryGetUserId(req);
+      if (!userId) throw AppError.forbidden('Only the group order owner can revoke the invite link');
+      const result = await options.groupOrderService.revokeInviteLink(userId, groupId);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Owner-ONLY: copy group items into owner's Twiggy cart for normal preview + confirmation.
   router.post(
     '/:groupId/checkout-to-cart',
@@ -151,6 +186,7 @@ export function createGroupsRouter(options: GroupsRouterOptions): Router {
           userId,
           groupId,
           req.body.expectedVersion,
+          Boolean(req.body.replacePersonalCart),
         );
         res.status(200).json(result);
       } catch (err) {

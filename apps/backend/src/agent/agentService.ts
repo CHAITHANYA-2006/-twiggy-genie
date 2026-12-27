@@ -217,7 +217,7 @@ function sanitizeToolResultForModel(
 }
 
 function redactSecretsFromText(text: string): string {
-  return text.replace(/\b(tgc|tge|tg)_[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]');
+  return text.replace(/\b(tgc|tge|tgg|tgp|tg)_[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]');
 }
 
 function summarizeToolCall(toolName: string, args: Record<string, unknown>): string {
@@ -752,9 +752,9 @@ export class AgentService {
             if (!chunk) return;
             streamedBuffer += chunk;
             // Hold back only a tiny tail if a secret-token prefix could span chunks.
-            const tailMatch = streamedBuffer.match(/(?:t|tg|tgc|tge|tg_|tgc_|tge_)[A-Za-z0-9_-]*$/);
+            const tailMatch = streamedBuffer.match(/(?:t|tg|tgc|tge|tgg|tgp|tg_|tgc_|tge_|tgg_|tgp_)[A-Za-z0-9_-]*$/);
             const flushEnd =
-              tailMatch && tailMatch[0].length < 48
+              tailMatch && tailMatch[0].length < 128
                 ? streamedBuffer.length - tailMatch[0].length
                 : streamedBuffer.length;
             if (flushEnd <= 0) return;

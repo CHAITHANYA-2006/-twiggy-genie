@@ -72,6 +72,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   }
   app.use(
     helmet({
+      referrerPolicy: { policy: 'no-referrer' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
